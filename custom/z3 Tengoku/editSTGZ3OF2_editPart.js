@@ -107,11 +107,12 @@ function readUnicornParts(ctx) {
 
 // ---------------- 零件槽写入 ----------------
 /**
- * 给预设脚本里独角兽（机体 ID 264）的单位记录写入 4 个零件槽。
- * 必须同时改两条记录：
- *   - 「所持」type 0（TOUROKU_000）
- *   - 「出击」type 1（TOUROKU_001）
- * 只改所持、不改出击，会让出击记录与所持记录的零件不一致，进游戏后该机被视为「未参战」。
+ * 给预设脚本里独角兽（机体 ID 264）写入 4 个零件槽。
+ * 关键：序章1 与 序章2 的「所持」记录类型不同（entry1=type 0、entry7=type 2）。
+ * 出击表 TOUROKU_001 的 type 1 记录两处一致、写入安全；
+ * 但所持表 TOUROKU_000 的 **type 0** 记录（单体机、带改造值 f9/f11）其前 4 字段并非零件槽，
+ * 写入会把机体搞成「未出战」；序章2 的 type 2 记录则可写。
+ * 因此：TOUROKU_001 总是写；TOUROKU_000 只在记录类型不是 0 时写。
  * 记录格式为「类型,零件1..4,机体ID,机师ID,...」；HDR 队列表里 264 前面是队名字符串，不会被匹配。
  */
 function updateUnicornParts(presetRaw, parts) {
@@ -124,6 +125,11 @@ function updateUnicornParts(presetRaw, parts) {
 			`(-?\\d+),(-?\\d+),(-?\\d+),(-?\\d+),${UNICORN_UNIT_ID},(\\d+),`
 		).exec(table.body);
 		if (!m) continue;
+		if (tableName === 'TOUROKU_000') {
+			// m.index 之前紧邻的数字即该记录的类型字段
+			const before = /(\d+),$/.exec(table.body.slice(0, m.index));
+			if (before && before[1] === '0') continue; // type 0 所持记录：跳过，避免未出战
+		}
 		const pilotId = m[5];
 		const replacement = `${parts.join(',')},${UNICORN_UNIT_ID},${pilotId},`;
 		const at = table.open + 1 + m.index;
