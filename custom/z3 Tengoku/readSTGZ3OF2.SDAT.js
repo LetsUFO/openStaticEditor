@@ -376,7 +376,7 @@ function findLuaTable(presetText, tableName) {
 			return { open, close: i, body: presetText.slice(open + 1, i) };
 		}
 	}
-	throw new Error(`${giftName} 奖励表缺少结束括号`);
+	throw new Error(`${tableName} 表缺少结束括号`);
 }
 
 function splitLuaValues(body) {
@@ -462,26 +462,46 @@ function readStage1Gift(plain, cpk) {
 	return readStageGift(plain, cpk, 20, 19);
 }
 
-// 序章 1/2 里我方配置的独角兽（机体 ID 264）的 4 个零件槽。
-// TOUROKU 表里单位记录格式为「类型,零件1..4,机体ID,机师ID,...」，
-// 前面的 HDR 队列表（16,...,"队名",264,352）不会匹配，因为 264 前面是字符串。
+// 序章 1/2 里我方配置的独角兽（机体 ID 264）的 4 个「强化零件槽」。
+// 必须与 editSTGZ3OF2_editPart.js 的写入位置严格一致，否则保存一次就会把零件清空：
+//   TOUROKU_000 的 op=0「新規登録 / 所持」记录 = 操作码 + flag 条件×4 + rid + pid
+//   + 改造/等级 + 强化零件×4 + bool×4，即
+//     0, -1,-1,-1,-1, 264,352, 0,0,10,0,20, 0,0,0,0, true,true,false,false
+//     └op └flag 条件（不是零件）   └rid/pid └改造等  └索引 12..15 = 零件槽（0 = 空）
+// 旧版误把 264 前面那 4 个 -1（flag 条件位）当成零件槽来读，导致
+// 「写进 12..15、却从 1..4 读」→ UI 永远显示空槽。
+// HDR 队列表（...,"队名",264,352,false,false,...）不是 op=0 记录，不会被匹配。
 const UNICORN_UNIT_ID = 264;
+const PART_SLOT_START = 12; // 从操作码算起，第 12..15 个值是 4 个强化零件槽
+const PART_SLOT_COUNT = 4;
+const EMPTY_SLOT_VALUE = 0; // 官方数据里空零件槽 = 0，读成 null 供表单显示为空
 
 function readUnicornPartSlots(presetText) {
 	const empty = [null, null, null, null];
 	const table = findLuaTable(presetText, 'TOUROKU_000');
 	if (!table) return empty;
-	const m = new RegExp(
-		`(-?\\d+),(-?\\d+),(-?\\d+),(-?\\d+),${UNICORN_UNIT_ID},\\d+,`
-	).exec(table.body);
-	if (!m) return empty;
-	return [1, 2, 3, 4].map((i) => {
-		const value = Number(m[i]);
-		return Number.isInteger(value) && value > 0 ? value : null;
-	});
+	const values = splitLuaValues(table.body);
+	const isInt = (v) => /^-?\d+$/.test(v || '');
+
+	for (let i = 0; i + PART_SLOT_START + PART_SLOT_COUNT <= values.length; i++) {
+		if (values[i] !== '0') continue; // 只认 op=0 新規登録（所持）记录
+		if (values[i + 5] !== String(UNICORN_UNIT_ID)) continue; // rid = 264
+		if (!isInt(values[i + 6])) continue; // pid
+		if (![1, 2, 3, 4].every((k) => isInt(values[i + k]))) continue; // flag 条件位应为整数
+		const slots = [];
+		for (let k = 0; k < PART_SLOT_COUNT; k++) {
+			const raw = values[i + PART_SLOT_START + k];
+			if (!/^\d+$/.test(raw || '')) break; // 结构不符（例如撞上 bool），换下一条记录
+			const n = Number(raw);
+			slots.push(n > EMPTY_SLOT_VALUE ? n : null);
+		}
+		if (slots.length === PART_SLOT_COUNT) return slots;
+	}
+	return empty;
 }
 
-/** 分别读取序章1（ID1）、序章2（ID7）的独角兽零件槽 */
+/** 分别读取序章1（ID1）、序章2（ID7）的独角兽零件槽。
+ *  序章2 目前只有 op=2 合流记录、没有可装备零件的 op=0 所持记录，因此恒为空。 */
 function readPrologueUnicornParts(plain, cpk) {
 	const prologue1 = readUnicornPartSlots(
 		readCpkEntry(plain, cpk, 1).toString('latin1')

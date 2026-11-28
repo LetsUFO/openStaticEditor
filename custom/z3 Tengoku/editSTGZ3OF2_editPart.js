@@ -1,32 +1,42 @@
 /**
- * STGZ3OF2.SDAT —— 序章1 / 序章2「机体零件」功能（从 editSTGZ3OF2.js 剥离）
+ * STGZ3OF2.SDAT —— 序章1 / 序章2「机体零件」功能
  *
- * 作用：给预设脚本里独角兽（机体 ID 264）的「所持」记录写入 4 个零件槽。
- *   - 序章1 → CPK 条目 ID 1（TOUROKU_000 / TOUROKU_001）
- *   - 序章2 → CPK 条目 ID 7（同一张 TOUROKU 表结构）
- * 只改 type 0 的「所持」记录；type 1 出击引用记录、HDR 队列表一律不碰。
+ * 作用：给独角兽（机体 ID 264）的「新規登録 / 所持」记录写入 4 个强化零件。
+ *   - 序章1 → CPK 条目 ID 1（TOUROKU_000）
+ *   - 序章2 → CPK 条目 ID 7（保留调用；无 op=0 所持记录时不改动）
  *
- * 两种用法（本文件须与 editSTGZ3OF2.js 放在同一目录）：
- *   1) 纯逻辑模块：被 editSTGZ3OF2.js require，在一次全量写回中附带改动零件
- *      const parts = require('./editSTGZ3OF2_unicornParts.js');
- *      parts.normalizeUnicornParts(value);
- *      parts.applyToEntries(entries, parts1, parts2);
- *   2) 单独作为 openStaticEditor 功能脚本：module.exports(ctx) 自己完成
+ * 【字段位置（本版修正点）】
+ * TOUROKU 子记录 = 操作码 + flag 条件×4 + ScRid + ScPid + 改造/等级 + 4 个强化零件 + bool×4：
+ *   0, -1,-1,-1,-1, 264,352, 0,0,10,0,20, 0,0,0,0, true,true,false,false
+ *   └op  └flag 条件（绝不写）  └rid/pid      └改造等  └索引 12..15 = 4 个零件槽（0 = 空）
+ * 依据：全包 569 条 op=0 记录里，仅 ID855 / ID866 的这 4 位非零，值为 49 / 50
+ *      （= ScParts_CART / ScParts_REPAIR，零件 ID 1..78），其余全为 0。
+ * 旧版把零件 ID 写进 flag 条件位（那 4 个 -1）→ 机体登记变成「需要 flag 41」，
+ * 条件不满足 = 未出战；改成只写 TOUROKU_001（非所持表）后则完全不生效。
+ *
+ * 本版：只写 TOUROKU_000 的 op=0 所持记录索引 12..15；顺带把旧版误写在
+ * flag 条件位的零件 ID（1..78）还原为 -1；TOUROKU_001 / HDR 队列表一律不碰。
+ *
+ * 两种用法（本文件须与主脚本放在同一目录）：
+ *   1) 纯逻辑模块：主脚本 require 后调用 applyToEntries(entries, parts1, parts2)
+ *   2) 单独作为 openStaticEditor 功能脚本：module.exports(ctx) 完成
  *      「解密 → 只改零件 → 重打包写回」，不触碰 GIFT 奖励表与所持机体注入。
  *      ctx.filePath / ctx.data.fileSrc —— SDAT 路径
  *      ctx.data.stage0_1.unicornParts / ctx.data.stage0_2.unicornParts —— 各 4 个零件 ID 数组
  *
- * 底层（EDAT 解密 / CRILAYLA / UTF 表 / CPK 重打包）复用 editSTGZ3OF2.js 导出的
- * loadPlainCpk / repackCpkWith，本文件只保留零件业务所需的 Lua 文本工具，便于单独维护。
+ * 底层（EDAT 解密 / CRILAYLA / UTF 表 / CPK 重打包）复用主脚本导出的
+ * loadPlainCpk / repackCpkWith，本文件只保留零件业务所需的 Lua 文本工具。
  */
 'use strict';
 
 const fs = require('node:fs');
 
-// 序章 UE 独角兽（机体 ID 264）的 4 个零件槽；空槽用 -1 表示
+// 序章 UE 独角兽（机体 ID 264）的 4 个强化零件槽
 const UNICORN_UNIT_ID = 264;
 const PART_SLOT_COUNT = 4;
 const PART_ID_MAX = 78;
+const EMPTY_SLOT = 0;        // 官方数据里空零件槽 = 0（不是 -1）
+const PART_SLOT_START = 12;  // op=0 记录内，从操作码算起第 12..15 个值是零件槽
 
 // ---------------- Lua 表文本工具（自包含副本，与主脚本实现一致） ----------------
 function findLuaTable(presetText, tableName) {
@@ -53,12 +63,19 @@ function findLuaTable(presetText, tableName) {
 	throw new Error(`${tableName} 表缺少结束括号`);
 }
 
-function splitLuaValues(body) {
-	const values = [];
+/** 按逗号切分 Lua 表体，同时保留每个值在原文中的 [start, end)，便于做最小替换 */
+function splitLuaValuesWithPos(body) {
+	const out = [];
 	let start = 0;
 	let depth = 0;
 	let quote = '';
 	let escaped = false;
+	const push = (end) => {
+		const raw = body.slice(start, end);
+		const left = raw.length - raw.trimStart().length;
+		const right = raw.trimEnd().length;
+		if (raw.trim()) out.push({ value: raw.trim(), start: start + left, end: start + right });
+	};
 	for (let i = 0; i < body.length; i++) {
 		const ch = body[i];
 		if (quote) {
@@ -71,28 +88,27 @@ function splitLuaValues(body) {
 		else if (ch === '{' || ch === '[' || ch === '(') depth++;
 		else if (ch === '}' || ch === ']' || ch === ')') depth--;
 		else if (ch === ',' && depth === 0) {
-			const value = body.slice(start, i).trim();
-			if (value) values.push(value);
+			push(i);
 			start = i + 1;
 		}
 	}
-	const tail = body.slice(start).trim();
-	if (tail) values.push(tail);
-	return values;
+	push(body.length);
+	return out;
 }
 
 // ---------------- 参数规范化 ----------------
 function normalizeUnicornParts(value) {
 	if (!Array.isArray(value)) return [];
 	const slots = value.slice(0, PART_SLOT_COUNT).map((id) => {
-		if (id === undefined || id === null || id === '') return -1;
+		// 空槽写 0；读脚本把 0 回显成 null，这里兼容 null / 空串 / -1 / 0 四种空值写法
+		if (id === undefined || id === null || id === '') return EMPTY_SLOT;
 		const n = Number(id);
-		if (!Number.isInteger(n) || n <= 0 || n > PART_ID_MAX) {
+		if (!Number.isInteger(n) || n < -1 || n > PART_ID_MAX) {
 			throw new Error(`无效的机体零件 ID：${id}`);
 		}
-		return n;
+		return n === -1 || n === 0 ? EMPTY_SLOT : n;
 	});
-	while (slots.length < PART_SLOT_COUNT) slots.push(-1);
+	while (slots.length < PART_SLOT_COUNT) slots.push(EMPTY_SLOT);
 	return slots;
 }
 
@@ -107,54 +123,101 @@ function readUnicornParts(ctx) {
 
 // ---------------- 零件槽写入 ----------------
 /**
- * 给预设脚本里独角兽（机体 ID 264）写入 4 个零件槽。
- * 关键：序章1 与 序章2 的「所持」记录类型不同（entry1=type 0、entry7=type 2）。
- * 出击表 TOUROKU_001 的 type 1 记录两处一致、写入安全；
- * 但所持表 TOUROKU_000 的 **type 0** 记录（单体机、带改造值 f9/f11）其前 4 字段并非零件槽，
- * 写入会把机体搞成「未出战」；序章2 的 type 2 记录则可写。
- * 因此：TOUROKU_001 总是写；TOUROKU_000 只在记录类型不是 0 时写。
- * 记录格式为「类型,零件1..4,机体ID,机师ID,...」；HDR 队列表里 264 前面是队名字符串，不会被匹配。
+ * 给独角兽（机体 ID 264）的 op=0 新規登録记录写入 4 个强化零件。
+ *
+ * 记录形态（索引从操作码算起）：
+ *   0:op  1..4:flag 条件  5:rid  6:pid  7..11:改造/等级  12..15:4 个零件槽  16..19:bool
+ * 只在 TOUROKU_000 的 op=0 记录上写 12..15；flag 条件位（1..4）与 TOUROKU_001
+ * 一律不写，否则会把机体登记变成「需要某 flag」→ 未出战。
+ * 另外做一次自愈：旧版误写进 flag 条件位的零件 ID（1..78）还原为 -1。
+ * 用字符级最小替换，不重建整表，保留原有排版、注释与尾随逗号。
  */
 function updateUnicornParts(presetRaw, parts) {
-	if (!parts.length) return presetRaw;
+	// parts 为空时仍执行一次「清理旧版误写」的自愈，只是不写新零件
+	const slots = parts.length ? parts : null;
 	let text = presetRaw.toString('latin1');
+
 	for (const tableName of ['TOUROKU_000', 'TOUROKU_001']) {
 		const table = findLuaTable(text, tableName);
 		if (!table) continue;
-		const m = new RegExp(
-			`(-?\\d+),(-?\\d+),(-?\\d+),(-?\\d+),${UNICORN_UNIT_ID},(\\d+),`
-		).exec(table.body);
-		if (!m) continue;
-		if (tableName === 'TOUROKU_000') {
-			// m.index 之前紧邻的数字即该记录的类型字段
-			const before = /(\d+),$/.exec(table.body.slice(0, m.index));
-			if (before && before[1] === '0') continue; // type 0 所持记录：跳过，避免未出战
+		const tokens = splitLuaValuesWithPos(table.body);
+		const val = (k) => tokens[k] && tokens[k].value;
+		const edits = [];
+
+		for (let i = 0; i + 6 <= tokens.length; i++) {
+			if (val(i + 5) !== String(UNICORN_UNIT_ID)) continue;
+			if (!/^\d+$/.test(val(i) || '') || !/^-?\d+$/.test(val(i + 6) || '')) continue;
+			if (![1, 2, 3, 4].every((k) => /^-?\d+$/.test(val(i + k) || ''))) continue;
+
+			// 1) 自愈：清掉旧版误写进 flag 条件位的零件 ID
+			for (let k = 1; k <= 4; k++) {
+				const n = Number(val(i + k));
+				if (Number.isInteger(n) && n >= 1 && n <= PART_ID_MAX) {
+					edits.push({ token: tokens[i + k], next: '-1' });
+				}
+			}
+
+			// 2) 只有 TOUROKU_000 的 op=0「所持」记录带零件槽
+			if (!slots || tableName !== 'TOUROKU_000' || val(i) !== '0') continue;
+			if (![0, 1, 2, 3].every((k) => /^\d+$/.test(val(i + PART_SLOT_START + k) || ''))) {
+				continue; // 目标位置不是纯数字（例如撞上 bool），宁可不改
+			}
+			for (let k = 0; k < PART_SLOT_COUNT; k++) {
+				edits.push({ token: tokens[i + PART_SLOT_START + k], next: String(slots[k]) });
+			}
 		}
-		const pilotId = m[5];
-		const replacement = `${parts.join(',')},${UNICORN_UNIT_ID},${pilotId},`;
-		const at = table.open + 1 + m.index;
-		text = text.slice(0, at) + replacement + text.slice(at + m[0].length);
+
+		if (!edits.length) continue;
+		let body = table.body;
+		// 从后往前替换，避免前面的长度变化影响后面的偏移
+		edits.sort((a, b) => b.token.start - a.token.start);
+		for (const e of edits) {
+			if (e.token.value === e.next) continue;
+			body = body.slice(0, e.token.start) + e.next + body.slice(e.token.end);
+		}
+		text = text.slice(0, table.open + 1) + body + text.slice(table.close);
 	}
 	return Buffer.from(text, 'latin1');
 }
 
 /**
  * 在已取出的 CPK 条目上应用序章1 / 序章2 的零件配置。
+ * 无条件调用 updateUnicornParts，以便顺带清理旧版误写进 flag 条件位的残留值。
  * @param {{id: number, raw: Buffer}[]} entries repackCpkWith 解出的全部条目
- * @param {number[]} parts1 序章1 独角兽的 4 个零件槽（空数组 = 不改）
- * @param {number[]} parts2 序章2 独角兽的 4 个零件槽（空数组 = 不改）
+ * @param {number[]} parts1 序章1 独角兽的 4 个零件槽（空数组 = 只清理、不写入）
+ * @param {number[]} parts2 序章2 独角兽的 4 个零件槽（空数组 = 只清理、不写入）
  */
 function applyToEntries(entries, parts1, parts2) {
 	const preset1 = entries.find((e) => e.id === 1);
 	if (!preset1) throw new Error('CPK 内找不到序章1预设脚本（ID 1）');
-	if (parts1.length) preset1.raw = updateUnicornParts(preset1.raw, parts1);
+	preset1.raw = updateUnicornParts(preset1.raw, parts1);
 
-	// 序章2（ID7）的预设脚本：写入序章2 自己的独角兽零件配置
+	// 序章2（ID7）目前只有 op=2 合流记录，没有可写零件槽的 op=0 所持记录：
+	// 这里只做残留清理，不会把零件写进合流记录（旧版正是这样污染了 ID7）。
 	const preset2 = entries.find((e) => e.id === 7);
-	if (preset2 && parts2.length) preset2.raw = updateUnicornParts(preset2.raw, parts2);
+	if (preset2) preset2.raw = updateUnicornParts(preset2.raw, parts2);
 }
 
 // ---------------- 独立入口（只改零件，不碰奖励） ----------------
+/** 底层能力由主脚本导出；兼容两种命名，缺失时给出可执行的提示 */
+function loadCore() {
+	for (const name of ['./editSTGZ3OF2_gift.js', './editSTGZ3OF2.js']) {
+		let m;
+		try {
+			m = require(name);
+		} catch (e) {
+			if (e.code === 'MODULE_NOT_FOUND') continue;
+			throw e;
+		}
+		if (typeof m.loadPlainCpk === 'function' && typeof m.repackCpkWith === 'function') return m;
+		throw new Error(`${name} 未导出 loadPlainCpk / repackCpkWith，请改用拆分后的主脚本`);
+	}
+	throw new Error(
+		'找不到底层模块：请把 editSTGZ3OF2_gift.js（或 editSTGZ3OF2.js）与本文件放在同一目录，' +
+			'且主脚本需导出 loadPlainCpk / repackCpkWith'
+	);
+}
+
 /**
  * @param {{ filePath?: string, data?: any }} ctx 主进程注入的上下文
  */
@@ -169,9 +232,8 @@ function run(ctx = {}) {
 		return { fileSrc: filePath, size: fs.statSync(filePath).size, skipped: true };
 	}
 
-	// 延迟 require：核心 loadPlainCpk / repackCpkWith 由 editSTGZ3OF2_gift.js 导出。
-	// 本文件对它的引用放在 run() 内，构成懒加载，避免与 gift 模块形成顶层循环依赖。
-	const core = require('./editSTGZ3OF2_gift.js');
+	// 延迟加载：避免与主脚本形成顶层循环依赖
+	const core = loadCore();
 	const plain = core.loadPlainCpk(filePath);
 	const packed = core.repackCpkWith(plain, (entries) =>
 		applyToEntries(entries, parts1, parts2)
