@@ -470,7 +470,11 @@ function readStage1Gift(plain, cpk) {
 //     └op └flag 条件（不是零件）   └rid/pid └改造等  └索引 12..15 = 零件槽（0 = 空）
 // 旧版误把 264 前面那 4 个 -1（flag 条件位）当成零件槽来读，导致
 // 「写进 12..15、却从 1..4 读」→ UI 永远显示空槽。
-// HDR 队列表（...,"队名",264,352,false,false,...）不是 op=0 记录，不会被匹配。
+// 记录类型：序章1（ID1）的 264 是 op=0 新規登録；序章2（ID7）的 264 是
+// op=2 条件登记 / 合流（SC_CONDITIONAL_PLAYER_ENTRY），两者字段布局一致、
+// 都带索引 12..15 的零件槽（op=2 只是尾部少一个 bool），必须一起认。
+// 旧版只认 op=0 → 序章2 分组恒为空；TOUROKU_001（op=1 出击引用）不读。
+// HDR 队列表（...,"队名",264,352,false,false,...）不是 op=0/2 记录，不会误匹配。
 const UNICORN_UNIT_ID = 264;
 const PART_SLOT_START = 12; // 从操作码算起，第 12..15 个值是 4 个强化零件槽
 const PART_SLOT_COUNT = 4;
@@ -484,7 +488,9 @@ function readUnicornPartSlots(presetText) {
 	const isInt = (v) => /^-?\d+$/.test(v || '');
 
 	for (let i = 0; i + PART_SLOT_START + PART_SLOT_COUNT <= values.length; i++) {
-		if (values[i] !== '0') continue; // 只认 op=0 新規登録（所持）记录
+		// 序章1 op=0 新規登録 / 序章2 op=2 条件登记，两者都带零件槽；
+		// op=1（TOUROKU_001 出击引用）与其它类型不读。
+		if (values[i] !== '0' && values[i] !== '2') continue;
 		if (values[i + 5] !== String(UNICORN_UNIT_ID)) continue; // rid = 264
 		if (!isInt(values[i + 6])) continue; // pid
 		if (![1, 2, 3, 4].every((k) => isInt(values[i + k]))) continue; // flag 条件位应为整数
@@ -500,8 +506,15 @@ function readUnicornPartSlots(presetText) {
 	return empty;
 }
 
-/** 分别读取序章1（ID1）、序章2（ID7）的独角兽零件槽。
- *  序章2 目前只有 op=2 合流记录、没有可装备零件的 op=0 所持记录，因此恒为空。 */
+/**
+ * 分别读取序章1（ID1，op=0）、序章2（ID7，op=2）的独角兽零件槽。
+ *
+ * 重要：序章2 是 SC_CONDITIONAL_PLAYER_ENTRY 条件登记 / 合流，关卡不会重新登记
+ * 一台带零件的机体；官方数据里 182 条 op=2 记录的索引 12..15 也全部是 0。
+ * 实机在序章2 看到独角兽带零件，来自序章1（ID1 的 op=0 新規登録）写入后
+ * 机体数据跨话继承。因此当序章2 自身槽位为空时，返回「实际生效值」= 序章1 的槽位，
+ * 并用 prologue2Source 标出来源，避免 UI 空白却与游戏内表现不符。
+ */
 function readPrologueUnicornParts(plain, cpk) {
 	const prologue1 = readUnicornPartSlots(
 		readCpkEntry(plain, cpk, 1).toString('latin1')
@@ -514,7 +527,14 @@ function readPrologueUnicornParts(plain, cpk) {
 	} catch {
 		// 没有序章2预设时保持空槽
 	}
-	return { prologue1, prologue2 };
+	const hasSelf = prologue2.some((v) => v !== null);
+	const hasInherited = prologue1.some((v) => v !== null);
+	return {
+		prologue1,
+		prologue2,
+		prologue2Effective: hasSelf ? prologue2 : hasInherited ? prologue1 : prologue2,
+		prologue2Source: hasSelf ? 'ID7' : hasInherited ? 'inherited-ID1' : 'empty'
+	};
 }
 
 /**
@@ -531,7 +551,8 @@ function loadFile(ctx) {
 	const cpk = parseCpk(plain);
 	const { giftPart, giftUnit } = readPrologueGift(plain, cpk);
 	const stage1 = readStage1Gift(plain, cpk);
-	const { prologue1, prologue2 } = readPrologueUnicornParts(plain, cpk);
+	const { prologue1, prologue2, prologue2Effective, prologue2Source } =
+		readPrologueUnicornParts(plain, cpk);
 	return {
 		fileSrc: ctx.fileSrc,
 		size: buffer.length,
@@ -550,9 +571,14 @@ function loadFile(ctx) {
 			giftUnit,
 			unicornParts: prologue1
 		},
-		// 序章2（ID7/ID8）：我方独角兽（ID 264）的 4 个零件槽
+		// 序章2（ID7/ID8）：我方独角兽（ID 264）的 4 个零件槽。
+		// 该话自身通常不存零件（op=2 合流、槽位全 0），游戏里生效的零件继承自序章1，
+		// 所以 unicornParts 返回「实际生效值」；selfUnicornParts 是 ID7 自身的原始值，
+		// partsSource = ID7 / inherited-ID1 / empty 供 UI 提示来源。
 		stage0_2: {
-			unicornParts: prologue2
+			unicornParts: prologue2Effective,
+			selfUnicornParts: prologue2,
+			partsSource: prologue2Source
 		},
 		// 第一话（ID19/ID20）：过关发放的零件 / 机体奖励
 		stage1: {

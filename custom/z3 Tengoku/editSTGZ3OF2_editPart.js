@@ -2,8 +2,8 @@
  * STGZ3OF2.SDAT —— 序章1 / 序章2「机体零件」功能
  *
  * 作用：给独角兽（机体 ID 264）的「新規登録 / 所持」记录写入 4 个强化零件。
- *   - 序章1 → CPK 条目 ID 1（TOUROKU_000）
- *   - 序章2 → CPK 条目 ID 7（保留调用；无 op=0 所持记录时不改动）
+ *   - 序章1 → CPK 条目 ID 1（TOUROKU_000，264 是 op=0 新規登録）
+ *   - 序章2 → CPK 条目 ID 7（TOUROKU_000，264 是 op=2 条件登记 / 合流）
  *
  * 【字段位置（本版修正点）】
  * TOUROKU 子记录 = 操作码 + flag 条件×4 + ScRid + ScPid + 改造/等级 + 4 个强化零件 + bool×4：
@@ -14,8 +14,11 @@
  * 旧版把零件 ID 写进 flag 条件位（那 4 个 -1）→ 机体登记变成「需要 flag 41」，
  * 条件不满足 = 未出战；改成只写 TOUROKU_001（非所持表）后则完全不生效。
  *
- * 本版：只写 TOUROKU_000 的 op=0 所持记录索引 12..15；顺带把旧版误写在
+ * 本版：只写 TOUROKU_000 的 op=0 / op=2 记录索引 12..15；顺带把旧版误写在
  * flag 条件位的零件 ID（1..78）还原为 -1；TOUROKU_001 / HDR 队列表一律不碰。
+ * op=2 与 op=0 字段布局一致（op + flag×4 + rid/pid + 5 个改造值 + 4 个零件槽
+ * + bool），只是尾部少一个 bool；序章2 用的就是 op=2，只认 op=0 会让该分组
+ * 写入空转、读取恒空。
  *
  * 两种用法（本文件须与主脚本放在同一目录）：
  *   1) 纯逻辑模块：主脚本 require 后调用 applyToEntries(entries, parts1, parts2)
@@ -127,8 +130,9 @@ function readUnicornParts(ctx) {
  *
  * 记录形态（索引从操作码算起）：
  *   0:op  1..4:flag 条件  5:rid  6:pid  7..11:改造/等级  12..15:4 个零件槽  16..19:bool
- * 只在 TOUROKU_000 的 op=0 记录上写 12..15；flag 条件位（1..4）与 TOUROKU_001
- * 一律不写，否则会把机体登记变成「需要某 flag」→ 未出战。
+ * 只在 TOUROKU_000 的 op=0（序章1）/ op=2（序章2）记录上写 12..15；
+ * flag 条件位（1..4）与 TOUROKU_001 一律不写，否则会把机体登记
+ * 变成「需要某 flag」→ 未出战。
  * 另外做一次自愈：旧版误写进 flag 条件位的零件 ID（1..78）还原为 -1。
  * 用字符级最小替换，不重建整表，保留原有排版、注释与尾随逗号。
  */
@@ -157,8 +161,8 @@ function updateUnicornParts(presetRaw, parts) {
 				}
 			}
 
-			// 2) 只有 TOUROKU_000 的 op=0「所持」记录带零件槽
-			if (!slots || tableName !== 'TOUROKU_000' || val(i) !== '0') continue;
+			// 2) TOUROKU_000 的 op=0（新規登録）/ op=2（条件登记·合流）都带零件槽
+			if (!slots || tableName !== 'TOUROKU_000' || (val(i) !== '0' && val(i) !== '2')) continue;
 			if (![0, 1, 2, 3].every((k) => /^\d+$/.test(val(i + PART_SLOT_START + k) || ''))) {
 				continue; // 目标位置不是纯数字（例如撞上 bool），宁可不改
 			}
@@ -190,12 +194,20 @@ function updateUnicornParts(presetRaw, parts) {
 function applyToEntries(entries, parts1, parts2) {
 	const preset1 = entries.find((e) => e.id === 1);
 	if (!preset1) throw new Error('CPK 内找不到序章1预设脚本（ID 1）');
+	const before1 = preset1.raw;
 	preset1.raw = updateUnicornParts(preset1.raw, parts1);
 
-	// 序章2（ID7）目前只有 op=2 合流记录，没有可写零件槽的 op=0 所持记录：
-	// 这里只做残留清理，不会把零件写进合流记录（旧版正是这样污染了 ID7）。
+	// 序章2（ID7）的 264 是 op=2 条件登记记录，同样带索引 12..15 的零件槽，
+	// 与 op=0 走同一套写入逻辑；旧的「跳过 op=2」会让序章2 分组完全空转。
 	const preset2 = entries.find((e) => e.id === 7);
+	const before2 = preset2 && preset2.raw;
 	if (preset2) preset2.raw = updateUnicornParts(preset2.raw, parts2);
+
+	// 返回写入报告：防止「保存没报错、其实一个字节都没写」再次被当成成功。
+	return {
+		stage0_1: !before1.equals(preset1.raw),
+		stage0_2: !!(preset2 && !before2.equals(preset2.raw))
+	};
 }
 
 // ---------------- 独立入口（只改零件，不碰奖励） ----------------
@@ -235,15 +247,20 @@ function run(ctx = {}) {
 	// 延迟加载：避免与主脚本形成顶层循环依赖
 	const core = loadCore();
 	const plain = core.loadPlainCpk(filePath);
-	const packed = core.repackCpkWith(plain, (entries) =>
-		applyToEntries(entries, parts1, parts2)
-	);
+	let applied = null;
+	const packed = core.repackCpkWith(plain, (entries) => {
+		applied = applyToEntries(entries, parts1, parts2);
+	});
 	fs.writeFileSync(filePath, packed);
 
 	console.log(
 		`[unicornParts] ${filePath} 已写回：${plain.length} → ${packed.length} 字节（仅序章机体零件，明文 CPK）`
 	);
-	return { fileSrc: filePath, size: packed.length };
+	console.log(
+		`[unicornParts] 实际写入：序章1(ID1) ${applied.stage0_1 ? '有改动' : '无改动'}` +
+			` / 序章2(ID7) ${applied.stage0_2 ? '有改动' : '无改动'}`
+	);
+	return { fileSrc: filePath, size: packed.length, applied };
 }
 
 module.exports = run;
