@@ -1,7 +1,7 @@
 {
 	"name": "第3次超级机器人大战Z：天狱篇 静态修改",
 	"appIcon": "icon.png",
-	"ver": "0.0.12",
+	"ver": "0.0.13",
 	"width": 1200,
 	"height": 760,
 	"background": {
@@ -318,8 +318,7 @@
 							"label": "奖励的机体7",
 							"name": "stage0_1.giftUnit[6]",
 							"type": "select",
-							"optionUse": "unitList",
-							"value": 466
+							"optionUse": "unitList"
 						},
 						{
 							"label": "奖励的机体8",
