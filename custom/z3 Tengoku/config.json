@@ -306,7 +306,7 @@
 							"name": "stage0_1.giftUnit[4]",
 							"type": "select",
 							"optionUse": "unitList",
-							"value": 271
+							"value": 275
 						},
 						{
 							"label": "奖励的机体6",
