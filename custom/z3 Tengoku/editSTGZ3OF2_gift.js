@@ -3,10 +3,17 @@
  *
  * 职责划分（拆分后）：
  *   - 本文件 = 底层（EDAT 解密 / CRILAYLA / UTF 表 / CPK 重打包）+「关卡奖励」业务
- *       序章1 / 第一话的 GIFT 奖励表（零件 99 个、机体登记）
- *       与 TOUROKU_001 / TOUROKU_002 的所持机体注入
+ *       序章第一话 / 第一话各自的 GIFT 奖励表（零件 99 个、机体 kind=2）
+ *       与该章节 TOUROKU 表尾的「奖励机体」登记
  *   - 序章1 / 序章2 的「机体零件槽」业务在 editSTGZ3OF2_editPart.js 中独立处理，本文件不涉及
  *   - 底层 loadPlainCpk / repackCpkWith 一并导出，供零件模块独立运行时复用
+ *
+ * 【奖励机体是「替换」，不是「追加」】
+ *   每个章节独立替换自己的奖励机体：GIFT 表整表重建（幂等），TOUROKU 表尾的
+ *   旧奖励机体记录整块剥离后按表单值重建。清理不依赖「当前选了哪些机体 ID」，
+ *   因此换列表 / 清空列表都不会在磁盘上留下旧机体。
+ *   TOUROKU 里带机师的「过关加入机体」是剧情数据，本编辑器只读不写。
+ *   写盘前有 verifyRewards() 自检，断言失败直接抛错、绝不落盘。
  *
  * 执行流程：
  *   1. 读取 ctx.filePath（关卡文件绝对路径）
@@ -313,14 +320,17 @@ function normalizeGiftPart(value) {
 function normalizeGiftUnit(value) {
 	// giftUnit 允许为空数组（用户可以一个机体都不选），不存在时返回 []
 	if (!Array.isArray(value)) return [];
-	// 过滤掉表单中未选择的（null/undefined/''），得到紧凑的有效 ID 数组
-	return value
+	// 过滤掉表单中未选择的（null/undefined/''），得到紧凑的有效 ID 数组。
+	// 去重：同一台机体在 GIFT 表和 TOUROKU 表都只应出现一次，
+	// 否则两侧记录数不一致，写盘自检会直接失败。
+	const ids = value
 		.filter((id) => id !== undefined && id !== null && id !== '')
 		.map((id) => {
 			const n = Number(id);
 			if (!Number.isInteger(n) || n <= 0) throw new Error(`无效的机体 ID：${id}`);
 			return n;
 		});
+	return [...new Set(ids)];
 }
 
 function findStageClearGiftName(stageText) {
@@ -386,12 +396,19 @@ function splitLuaValues(body) {
 	return values;
 }
 
-function updateStageGift(presetRaw, stageRaw, giftPart, giftUnit) {
+/**
+ * 整表重建「本关卡」的 GIFT 奖励表 —— 这就是奖励机体的「替换」语义。
+ * 只作用于调用方传入的这一对 preset/stage 条目，不会影响其它章节。
+ * 保留资金 / 消息等非零件非机体记录，零件与机体按表单值完整重建，
+ * 因此重复保存不会累积任何旧记录（天然幂等）。
+ * @param {string} fallbackGift 关卡脚本原本没有 SC_GIFT_EXEC_B 时新建的表名
+ */
+function updateStageGift(presetRaw, stageRaw, giftPart, giftUnit, fallbackGift = 'GIFT_500') {
 	let presetText = presetRaw.toString('latin1');
 	let stageText = stageRaw.toString('latin1');
 	let giftName = findStageClearGiftName(stageText);
 	const hasGiftCall = Boolean(giftName);
-	if (!giftName) giftName = 'GIFT_500';
+	if (!giftName) giftName = fallbackGift;
 
 	const table = findLuaTable(presetText, giftName);
 	// 文件里本来没有奖励表、本次也没有配置奖励时不做任何改动，
@@ -418,6 +435,10 @@ function updateStageGift(presetRaw, stageRaw, giftPart, giftUnit) {
 		if (kind !== 1 && kind !== 2) records.push(values.slice(at, at + 8));
 	}
 	for (const id of giftPart) records.push(['-1', '-1', '0', '1', String(id), '""', '99', '0']);
+	// 【实机验证 2026-11】kind=2 的 f4 = RPW_DATA robot 表 ID（unitList.json 的 value）。
+	// 我方机体：正常入库、可改造；敌方机体：只出现在出击编成里、无法改造。
+	// 官方样例 entry 133 GIFT_501 写 104（robot 表中 104 = 地上戦艦），
+	// 但消息文本写「サーペント」，属官方样例文本与 ID 不一致，不影响 f4 结论。
 	for (const id of giftUnit) records.push(['-1', '-1', '0', '2', String(id), '""', '0', '0']);
 	const body = [String(records.length), ...records.flat()].join(',');
 	const literal = `${giftName}={${body},}`;
@@ -444,114 +465,226 @@ function updateStageGift(presetRaw, stageRaw, giftPart, giftUnit) {
 }
 
 /* ------------------------------------------------------------------ */
-/* TOUROKU 所持机体注入                                                */
+/* TOUROKU 奖励机体登记                                                */
+/*                                                                    */
+/* 两类 op=0 记录必须严格区分（字段布局见 editSTGZ3OF2_editPart.js）：   */
+/*   [op, flag×4, ScRid, ScPid, 改造×5, 零件×4, bool×4]，共 20 字段    */
+/*   · 奖励机体     ScPid = -1，无机师、由玩家换乘 —— 本编辑器唯一管理对象 */
+/*   · 过关加入机体 ScPid = 真实机师 ID，带机师剧情加入 —— 绝不触碰      */
+/* 官方「サーペント入手」(entry 133 / TOUROKU_002 的 rid 200) 就是       */
+/* ScPid=-1 的奖励机体记录，格式与本编辑器写入的完全一致。               */
+/*                                                                    */
+/* 本编辑器写入的记录恒在该章节 TOUROKU 表的表尾连续区块。因此          */
+/* 「替换」= 从表尾整块剥离旧奖励机体 → 按表单值重建，                  */
+/* 不依赖「当前选了哪些 ID」，换列表 / 清空列表都不会留下旧机体。       */
 /* ------------------------------------------------------------------ */
 
-// 本编辑器注入的「所持机体」记录 = type 0，共 20 字段
-const INJECTED_UNIT_FIELDS = 20;
+const REWARD_UNIT_FIELDS = 20;
 
-/** 生成一条 type 0 所持记录（机师 -1，由玩家在换乘里指定） */
-function buildInjectedUnitRecord(id) {
+// 目标章节表内出现过的记录类型长度（用于写盘自检的整表解析）
+const TOUROKU_RECORD_FIELDS = { 0: 20, 1: 10, 16: 12 };
+
+/**
+ * 记录尾部 4 个 bool。
+ * 【实机验证 2026-11】当前 ['true','true','false','false'] 实机可用：
+ * 我方奖励机体确实入库、可改造；敌方机体只进出击编成、无法改造。
+ * 原始包中第三值 = 1 的结算表里 15 条无机师奖励机体记录首 bool 全为 false
+ * （含官方 entry 133），与当前写法不同，但实机已证明当前写法生效。
+ * 清理逻辑 isRewardUnitRecord 同时兼容两种尾部，历史数据照样能被剥离。
+ */
+const REWARD_UNIT_TAIL = ['true', 'true', 'false', 'false'];
+
+/** 一条奖励机体登记记录（ScPid = -1，无机师） */
+function buildRewardUnitRecord(id) {
 	return [
-		'0',
-		'-1',
-		'-1',
-		'-1',
-		'-1',
-		String(id),
-		'-1',
-		'0',
-		'0',
-		'0',
-		'0',
-		'0',
-		'0',
-		'0',
-		'0',
-		'0',
-		'true',
-		'true',
-		'false',
-		'false'
+		'0', '-1', '-1', '-1', '-1', String(id), '-1',
+		'0', '0', '0', '0', '0', '0', '0', '0', '0',
+		...REWARD_UNIT_TAIL
 	];
 }
 
 /**
- * 判断扁平值数组自 index 起 20 个值，是否为「机体 id」的注入记录。
- * 记录格式：0, 零件1..4(-1), 机体ID, 机师ID(-1), 0×9, true,true,false,false
+ * 判断一条 20 字段记录是不是「奖励机体」。
+ * 判据只看格式，绝不接收「当前表单 ID」—— 旧版按当前 ID 集合扫描全表剔除，
+ * 正是「换列表后旧机体永久残留」的根因。
  * 兼容两种历史 bool 尾：新 true,true,false,false / 旧 false,true,false,false。
  */
-function isInjectedUnitAt(values, index, id) {
-	if (values[index] !== '0') return false;
-	for (const k of [1, 2, 3, 4, 6]) if (values[index + k] !== '-1') return false;
-	if (values[index + 5] !== String(id)) return false;
-	for (let k = 7; k <= 15; k++) if (values[index + k] !== '0') return false;
-	const tail = `${values[index + 16]},${values[index + 17]},${values[index + 18]},${values[index + 19]}`;
+function isRewardUnitRecord(record) {
+	if (!record || record.length !== REWARD_UNIT_FIELDS) return false;
+	if (record[0] !== '0') return false;
+	// flag 条件 4 位 + 机师位必须全 -1；机师 != -1 的是过关加入机体
+	for (const k of [1, 2, 3, 4, 6]) if (record[k] !== '-1') return false;
+	if (!/^\d+$/.test(record[5])) return false;
+	for (let k = 7; k <= 15; k++) if (record[k] !== '0') return false;
+	const tail = `${record[16]},${record[17]},${record[18]},${record[19]}`;
 	return tail === 'true,true,false,false' || tail === 'false,true,false,false';
 }
 
-/**
- * 从扁平值数组里剔除属于 giftUnit 的注入记录。
- * 只按「机体 ID + 固定签名」精确匹配，绝不触碰其它原生记录（例如原生就存在的无机师机体 298）。
- */
-function stripInjectedUnits(values, giftUnit) {
-	const ids = new Set(giftUnit.map((id) => String(id)));
-	const starts = [];
-	for (let i = 0; i + INJECTED_UNIT_FIELDS <= values.length; i++) {
-		if (
-			values[i] === '0' &&
-			ids.has(values[i + 5]) &&
-			isInjectedUnitAt(values, i, values[i + 5])
-		) {
-			starts.push(i);
-		}
+/** 按已知类型长度把 TOUROKU 表拆成记录数组；遇到未知类型返回 null */
+function parseTourokuRecords(values) {
+	if (!values || values.length < 3) return null;
+	const count = Number(values[1]);
+	if (!Number.isInteger(count) || count < 0) return null;
+	const records = [];
+	let at = 3;
+	for (let i = 0; i < count; i++) {
+		const len = TOUROKU_RECORD_FIELDS[Number(values[at])];
+		if (!len || at + len > values.length) return null;
+		records.push(values.slice(at, at + len));
+		at += len;
 	}
-	for (let k = starts.length - 1; k >= 0; k--) values.splice(starts[k], INJECTED_UNIT_FIELDS);
-	return starts.length;
+	return at === values.length ? records : null;
+}
+
+/** 表尾连续区块里的奖励机体 ID（按表内顺序） */
+function tailRewardUnitIds(values) {
+	const ids = [];
+	for (let at = values.length - REWARD_UNIT_FIELDS; at >= 3; at -= REWARD_UNIT_FIELDS) {
+		if (!isRewardUnitRecord(values.slice(at, at + REWARD_UNIT_FIELDS))) break;
+		ids.unshift(values[at + 5]);
+	}
+	return ids;
+}
+
+/** 从扁平值数组尾部整块剥离旧奖励机体记录；返回被剥离的 ID */
+function stripRewardUnitTail(values) {
+	const ids = tailRewardUnitIds(values);
+	if (ids.length) values.length -= ids.length * REWARD_UNIT_FIELDS;
+	return ids;
+}
+
+function readTableValues(presetText, tableName) {
+	const table = findLuaTable(presetText, tableName);
+	return table ? splitLuaValues(table.body) : null;
+}
+
+/** 读 GIFT 表里所有 kind=2 的机体 ID（写盘自检用） */
+function giftUnitIdsOf(values) {
+	if (!values) return null;
+	const count = Number(values[0]);
+	if (!Number.isInteger(count) || count < 0 || values.length !== 1 + count * 8) return null;
+	const ids = [];
+	for (let i = 0; i < count; i++) {
+		const at = 1 + i * 8;
+		if (values[at + 3] === '2') ids.push(values[at + 4]);
+	}
+	return ids;
 }
 
 /**
- * 把奖励机体以 type 0 记录写入指定预设的 TOUROKU 表（所持机体表）。
- * 该关卡 EventFunc_StageClear 会调用 SC_PLAYER_ENTRY(tableName)，机体因此登记为「所持」，
- * 出现在改造 / 零件 / 换乘；只写所持表不会把机体塞进出击编成。
- *
- * 不同章节的 TOUROKU 表里可能含未知记录类型（如 type 2/10/5），因此不按类型长度整表解析：
- * 仅按机体 ID 精确剔除/追加本编辑器注入的 type 0 记录，其余原生记录（含未知类型）原样保留。
- * @param {string} presetText 预设脚本文本
- * @param {number[]} giftUnit 奖励机体 ID
- * @param {string} tableName 目标 TOUROKU 表名
- * @param {boolean} add 剔除后是否追加本次记录（清理旧表时传 false）
+ * 替换「对应章节」TOUROKU 表尾的奖励机体：整块剥离旧记录 → 按表单值重建。
+ * TOUROKU 表里混有大量官方剧情记录，只改表尾这一块，带机师的记录一律不碰。
+ * @returns {{ text: string, kept: number, removed: number }} kept = 保留的原生记录数
  */
-function updateGiftUnits(presetText, giftUnit, tableName, add = true) {
+function replaceRewardUnits(presetText, giftUnit, tableName) {
 	const table = findLuaTable(presetText, tableName);
 	if (!table) {
-		if (!add || !giftUnit.length) return presetText;
+		if (!giftUnit.length) return { text: presetText, kept: 0, removed: 0 };
 		throw new Error(`预设脚本缺少 ${tableName}，无法写入奖励机体`);
 	}
 	const values = splitLuaValues(table.body);
 	if (values.length < 3) throw new Error(`${tableName} 表结构异常`);
 	const oldCount = Number(values[1]);
 	if (!Number.isInteger(oldCount) || oldCount < 0) throw new Error(`${tableName} 记录数异常`);
+	if (!parseTourokuRecords(values)) {
+		throw new Error(`${tableName} 含未知记录类型，拒绝改动以避免破坏剧情数据`);
+	}
 
-	const records = values.slice(3);
-	const removed = stripInjectedUnits(records, giftUnit);
-	const added = add ? [...new Set(giftUnit)].map((id) => buildInjectedUnitRecord(id)) : [];
-	if (removed === 0 && added.length === 0) return presetText;
+	const removed = stripRewardUnitTail(values);
+	const kept = oldCount - removed.length;
+	const added = giftUnit.map((id) => buildRewardUnitRecord(id));
+	if (removed.length === 0 && added.length === 0) {
+		return { text: presetText, kept, removed: 0 };
+	}
 
-	const newCount = oldCount - removed + added.length;
+	const newCount = kept + added.length;
 	const body =
-		[values[0], String(newCount), values[2], ...records, ...added.flat()].join(',') + ',';
-	return presetText.slice(0, table.open + 1) + body + presetText.slice(table.close);
+		[values[0], String(newCount), values[2], ...values.slice(3), ...added.flat()].join(',') + ',';
+	return {
+		text: presetText.slice(0, table.open + 1) + body + presetText.slice(table.close),
+		kept,
+		removed: removed.length
+	};
 }
 
-// 序章（entry 2）StageClear 末尾调 SC_PLAYER_ENTRY(TOUROKU_001)：机体以 type 0 写入该表
-function updatePrologueGiftUnits(presetText, giftUnit) {
-	return updateGiftUnits(presetText, giftUnit, 'TOUROKU_001', true);
+/* ------------------------------------------------------------------ */
+/* 章节定义与写盘前自检                                                */
+/* ------------------------------------------------------------------ */
+
+// 每个章节各自绑定「预设 / 关卡脚本 / GIFT 表 / TOUROKU 表」，互不串改。
+const REWARD_STAGES = [
+	{ label: '序章第一话', presetId: 1, stageId: 2, gift: 'GIFT_500', touroku: 'TOUROKU_001' },
+	{ label: '第一话', presetId: 19, stageId: 20, gift: 'GIFT_501', touroku: 'TOUROKU_002' }
+];
+
+function assertSameIds(actual, expected, label) {
+	const a = actual ? [...actual] : [];
+	const e = expected.map(String);
+	if (JSON.stringify(a) !== JSON.stringify(e)) {
+		throw new Error(
+			`写盘自检失败：${label} 实际 [${a.join(',')}]，期望 [${e.join(',')}]；` +
+				'已中止保存，磁盘文件未被修改'
+		);
+	}
 }
 
-// 第一话（entry 20）StageClear 末尾调 SC_PLAYER_ENTRY(TOUROKU_002)：机体以 type 0 写入该表
-function updateStage1GiftUnits(presetText, giftUnit) {
-	return updateGiftUnits(presetText, giftUnit, 'TOUROKU_002', true);
+/**
+ * 在内存条目上验证「奖励机体已按章节正确替换」。
+ * 校验失败直接抛错，repackCpkWith 不会返回 buffer，主流程也就不会 writeFileSync。
+ * @param {object} baselines 每个章节剥离后保留的原生记录数，用于证明剧情记录一条没少
+ */
+function verifyRewards(entries, expected, baselines) {
+	for (const stage of REWARD_STAGES) {
+		const preset = entries.find((e) => e.id === stage.presetId);
+		const stageEntry = entries.find((e) => e.id === stage.stageId);
+		if (!preset || !stageEntry) {
+			throw new Error(`写盘自检失败：找不到${stage.label}的脚本条目`);
+		}
+		const text = preset.raw.toString('latin1');
+		const want = expected[stage.presetId] || [];
+
+		// 1) GIFT 表：kind=2 机体严格等于表单值、顺序一致、无重复
+		const giftName = findStageClearGiftName(stageEntry.raw.toString('latin1')) || stage.gift;
+		const giftIds = giftUnitIdsOf(readTableValues(text, giftName));
+		if (giftIds === null && want.length) {
+			throw new Error(`写盘自检失败：${stage.label} ${giftName} 奖励表缺失或结构异常`);
+		}
+		assertSameIds(giftIds, want, `${stage.label} ${giftName} 的 kind=2 奖励机体`);
+		if (giftIds && new Set(giftIds).size !== giftIds.length) {
+			throw new Error(`写盘自检失败：${stage.label} ${giftName} 存在重复机体`);
+		}
+
+		// 2) TOUROKU 表：整表可解析，且表头记录数 == 实际记录数
+		const values = readTableValues(text, stage.touroku);
+		const records = parseTourokuRecords(values);
+		if (!records) {
+			throw new Error(`写盘自检失败：${stage.label} ${stage.touroku} 结构无法解析`);
+		}
+		const declared = Number(values[1]);
+		if (declared !== records.length) {
+			throw new Error(
+				`写盘自检失败：${stage.label} ${stage.touroku} 表头声明 ${declared} 条，` +
+					`实际 ${records.length} 条`
+			);
+		}
+
+		// 3) 所有奖励机体记录都在表尾连续区块（表里不许散落残留）
+		const all = records.filter(isRewardUnitRecord).map((r) => r[5]);
+		const tail = tailRewardUnitIds(values);
+		if (JSON.stringify(all) !== JSON.stringify(tail)) {
+			throw new Error(`写盘自检失败：${stage.label} ${stage.touroku} 存在散落的奖励机体记录`);
+		}
+		assertSameIds(tail, want, `${stage.label} ${stage.touroku} 表尾奖励机体`);
+
+		// 4) 剧情记录一条没少：剥离 + 重建之外不应有任何增减
+		const keptBase = baselines[stage.presetId];
+		if (keptBase !== undefined && records.length - tail.length !== keptBase) {
+			throw new Error(
+				`写盘自检失败：${stage.label} ${stage.touroku} 原生记录数 ${keptBase} → ` +
+					`${records.length - tail.length}，剧情数据被改动`
+			);
+		}
+	}
 }
 
 /**
@@ -639,38 +772,35 @@ function repackCpkWith(plain, mutate) {
 }
 
 /**
- * 关卡奖励业务：序章1（ID1 预设 / ID2 关卡）与第一话（ID19 预设 / ID20 关卡）
- * 的 GIFT 奖励表 + TOUROKU 所持机体注入。原 repackCpk 业务块原样提取。
+ * 关卡奖励业务：按章节逐个「替换」奖励零件与奖励机体。
+ * 每个章节各自绑定 preset / stage / GIFT / TOUROKU，序章与第一话互不串改。
+ * 全部改完后立刻在内存条目上自检，不通过就不返回 buffer，磁盘文件不会被写。
  */
 function applyRewards(entries, giftPart, giftUnit, stage1GiftPart, stage1GiftUnit) {
-	const preset = entries.find((e) => e.id === 1);
-	const stage = entries.find((e) => e.id === 2);
-	if (!preset || !stage) throw new Error('CPK 内找不到序章脚本（ID 1 / ID 2）');
-	const updated = updateStageGift(preset.raw, stage.raw, giftPart, giftUnit);
-	const presetWithUnits = Buffer.from(
-		updatePrologueGiftUnits(updated.preset.toString('latin1'), giftUnit),
-		'latin1'
-	);
-	preset.raw = presetWithUnits;
-	stage.raw = updated.stage;
-
-	// 第一话（ID19 预设 / ID20 关卡）：重写 GIFT_501 奖励表 + 把奖励机体以 type 0 注入 TOUROKU_002
-	const stage1Preset = entries.find((e) => e.id === 19);
-	const stage1Stage = entries.find((e) => e.id === 20);
-	if (stage1Preset && stage1Stage) {
-		const stage1Updated = updateStageGift(
-			stage1Preset.raw,
-			stage1Stage.raw,
-			stage1GiftPart,
-			stage1GiftUnit
+	const jobs = [
+		{ stage: REWARD_STAGES[0], parts: giftPart, units: giftUnit },
+		{ stage: REWARD_STAGES[1], parts: stage1GiftPart, units: stage1GiftUnit }
+	];
+	const baselines = {};
+	for (const { stage, parts, units } of jobs) {
+		const preset = entries.find((e) => e.id === stage.presetId);
+		const stageEntry = entries.find((e) => e.id === stage.stageId);
+		if (!preset || !stageEntry) {
+			throw new Error(`CPK 内找不到${stage.label}的脚本条目（ID ${stage.presetId} / ${stage.stageId}）`);
+		}
+		// 1) 整表重建该章节 GIFT 奖励表（零件 + 机体）
+		const updated = updateStageGift(preset.raw, stageEntry.raw, parts, units, stage.gift);
+		// 2) 替换该章节 TOUROKU 表尾的奖励机体登记
+		const replaced = replaceRewardUnits(
+			updated.preset.toString('latin1'),
+			units,
+			stage.touroku
 		);
-		const stage1PresetWithUnits = Buffer.from(
-			updateStage1GiftUnits(stage1Updated.preset.toString('latin1'), stage1GiftUnit),
-			'latin1'
-		);
-		stage1Preset.raw = stage1PresetWithUnits;
-		stage1Stage.raw = stage1Updated.stage;
+		baselines[stage.presetId] = replaced.kept;
+		preset.raw = Buffer.from(replaced.text, 'latin1');
+		stageEntry.raw = updated.stage;
 	}
+	verifyRewards(entries, { 1: giftUnit, 19: stage1GiftUnit }, baselines);
 }
 
 /**
@@ -682,7 +812,8 @@ function applyRewards(entries, giftPart, giftUnit, stage1GiftPart, stage1GiftUni
  * @param {number[]} stage1GiftUnit 第一话奖励机体 ID
  */
 function repackCpk(plain, giftPart, giftUnit, stage1GiftPart, stage1GiftUnit) {
-	return repackCpkWith(plain, (entries) => {
+	// repackCpkWith 会原地回填 UTF 表字段；这里传副本，保证纯内存调用无副作用。
+	return repackCpkWith(Buffer.from(plain), (entries) => {
 		applyRewards(entries, giftPart, giftUnit, stage1GiftPart, stage1GiftUnit);
 	});
 }
@@ -708,7 +839,8 @@ module.exports = function (ctx = {}) {
 	fs.writeFileSync(filePath, packed);
 
 	console.log(
-		`[editSTGZ3OF2] ${filePath} 已写回：${plain.length} → ${packed.length} 字节（明文 CPK）`
+		`[editSTGZ3OF2] ${filePath} 已写回：${plain.length} → ${packed.length} 字节（明文 CPK）；` +
+			`写盘自检通过：序章 ${giftUnit.length} 台 / 第一话 ${stage1GiftUnit.length} 台奖励机体`
 	);
 	return { fileSrc: filePath, size: packed.length };
 };
@@ -716,3 +848,5 @@ module.exports = function (ctx = {}) {
 // 序章机体零件模块独立运行时复用底层能力（不重复实现解密 / 重打包）。
 module.exports.loadPlainCpk = loadPlainCpk;
 module.exports.repackCpkWith = repackCpkWith;
+// 纯内存版本（不写盘）：供验证脚本做「保存 → 回读 → 再保存」的往返断言。
+module.exports.repackCpk = repackCpk;
