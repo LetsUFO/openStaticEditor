@@ -299,21 +299,20 @@
 							"name": "stage0_1.giftUnit[3]",
 							"type": "select",
 							"optionUse": "unitList",
-							"value": 336
+							"value": 173
 						},
 						{
 							"label": "奖励的机体5",
 							"name": "stage0_1.giftUnit[4]",
 							"type": "select",
 							"optionUse": "unitList",
-							"value": 845
+							"value": 271
 						},
 						{
 							"label": "奖励的机体6",
 							"name": "stage0_1.giftUnit[5]",
 							"type": "select",
-							"optionUse": "unitList",
-							"value": 849
+							"optionUse": "unitList"
 						},
 						{
 							"label": "奖励的机体7",
