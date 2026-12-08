@@ -47,6 +47,12 @@ module.exports = defineConfig({
 				'@renderer': resolve('src')
 			}
 		},
+		// custom 下的运行时生成物（下划线开头的文件/目录）不参与监听，避免写盘触发整页刷新
+		server: {
+			watch: {
+				ignored: ['**/custom/**/_*', '**/custom/**/_*/**']
+			}
+		},
 		css: {
 			postcss: {
 				plugins: [tailwindPostcss]
