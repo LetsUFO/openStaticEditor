@@ -247,6 +247,123 @@
 			}
 		},
 		{
+			"label": "机体",
+			"tip": "",
+			"dataKey": "RPW_DATA",
+			"category": [
+				{
+					"label": "机体数据修改",
+					"tip": "",
+					"col": 3,
+					"items": [
+						{
+							"label": "选择机体",
+							"name": "targetUnit",
+							"type": "select",
+							"optionUse": "unitList"
+						}
+					]
+				},
+				{
+					"label": "修改机体数据",
+					"tip": "先选择需要修改的机体",
+					"col": 4,
+					"enableKey": "targetUnit",
+					"items": [
+						{
+							"label": "HP",
+							"name": "unitData[targetUnit].hp",
+							"type": "number",
+							"min": 1000,
+							"max": 60000
+						},
+						{
+							"label": "EN",
+							"name": "unitData[targetUnit].en",
+							"type": "number",
+							"min": 100,
+							"max": 600
+						},
+						{
+							"label": "装甲",
+							"name": "unitData[targetUnit].armor",
+							"type": "number",
+							"min": 1000,
+							"max": 5000
+						},
+						{
+							"label": "作品ID（换乘归属）",
+							"name": "unitData[targetUnit].workId",
+							"type": "select",
+							"options": [
+								{ "label": "00 ザンボット３／バンドック", "value": 0 },
+								{ "label": "01 ダイターン３", "value": 1 },
+								{ "label": "02 トライダーＧ７／シャトル", "value": 2 },
+								{ "label": "03 宇宙大帝ゴッドシグマ", "value": 3 },
+								{ "label": "04 太陽の牙ダグラム", "value": 4 },
+								{ "label": "05 装甲騎兵ボトムズ", "value": 5 },
+								{ "label": "07 機動戦士Zガンダム", "value": 7 },
+								{ "label": "08 逆襲のシャア", "value": 8 },
+								{ "label": "09 新機動戦記ガンダムW", "value": 9 },
+								{ "label": "11 ∀ガンダム", "value": 11 },
+								{ "label": "12 機動戦士ガンダムSEED DESTINY", "value": 12 },
+								{ "label": "13 機動戦士ガンダム00", "value": 13 },
+								{ "label": "14 ダブルオークアンタ（00劇場版）", "value": 14 },
+								{ "label": "16 機動戦士ガンダムUC（ユニコーン）", "value": 16 },
+								{ "label": "17 機動戦士ガンダムUC（バンシィ／リゼル）", "value": 17 },
+								{ "label": "18 機動戦士ガンダムUC（ユニコーン）", "value": 18 },
+								{ "label": "19 機動戦士ガンダムUC（ユニコーン・別）", "value": 19 },
+								{ "label": "20 獣装機攻ダンクーガノヴァ", "value": 20 },
+								{ "label": "21 マクロスF（VF-19改／VF-22）", "value": 21 },
+								{ "label": "29 マクロスF（YF-29）", "value": 29 },
+								{ "label": "31 マクロスF（YF-29・別）", "value": 31 },
+								{ "label": "32 マクロスF（VF-25／VF-27／バジュラ）", "value": 32 },
+								{ "label": "33 真マジンガーZ（ゲッター／インベーダー）", "value": 33 },
+								{ "label": "34 真マジンガーZ（マジンガー／ミケーネ）", "value": 34 },
+								{ "label": "35 機動警察パトレイバー（ダイ・ガード）", "value": 35 },
+								{ "label": "36 ビッグオー", "value": 36 },
+								{ "label": "37 コードギアス（ランスロット）", "value": 37 },
+								{ "label": "39 フルメタル・パニック!", "value": 39 },
+								{ "label": "40 ボン太くん", "value": 40 },
+								{ "label": "41 フルメタル・パニック!（アーバレスト／レーバテイン）", "value": 41 },
+								{ "label": "42 創聖のアクエリオン（ソーラー）", "value": 42 },
+								{ "label": "43 創聖のアクエリオンEVOL", "value": 43 },
+								{ "label": "44 トップをねらえ!", "value": 44 },
+								{ "label": "46 トップをねらえ!（Buster Machine）", "value": 46 },
+								{ "label": "47 トップをねらえ!（バスターマシン7号／ダイバスター）", "value": 47 },
+								{ "label": "48 天元突破グレンラガン", "value": 48 },
+								{ "label": "50 エヴァンゲリオン初号機", "value": 50 },
+								{ "label": "52 ヱヴァンゲリヲン新劇場版", "value": 52 },
+								{ "label": "53 機動戦士クロスボーンガンダム", "value": 53 },
+								{ "label": "55 スーパーロボット大戦OG（ジェニオン／主役機）", "value": 55 },
+								{ "label": "56 スーパーロボット大戦OG（ジェニオン・ガイ）", "value": 56 },
+								{ "label": "58 スーパーロボット大戦OG（ジェミニオン・レイ）", "value": 58 },
+								{ "label": "59 スーパーロボット大戦OG（ソーラリアン）", "value": 59 },
+								{ "label": "60 スーパーロボット大戦OG（ジェミニア／ディオスク）", "value": 60 },
+								{ "label": "61 スーパーロボット大戦OG（尸逝天／尸冥爪）", "value": 61 },
+								{ "label": "62 スーパーロボット大戦OG（アスクレプス）", "value": 62 },
+								{ "label": "63 スーパーロボット大戦OG（アンゲロイ）", "value": 63 },
+								{ "label": "64 スーパーロボット大戦OG（アルデバル／プレイアデス）", "value": 64 },
+								{ "label": "65 スーパーロボット大戦OG（シャウラス／アン・アーレス）", "value": 65 },
+								{ "label": "66 スーパーロボット大戦OG（次元将ヴィルダーク）", "value": 66 },
+								{ "label": "67 スーパーロボット大戦OG（ゼル・ビレニウム）", "value": 67 },
+								{ "label": "68 スーパーロボット大戦OG（至高神Ｚ）", "value": 68 },
+								{ "label": "71 スーパーロボット大戦OG（ガンレオン・マグナ）", "value": 71 },
+								{ "label": "73 スーパーロボット大戦OG（バルゴラ・グローリーＳ）", "value": 73 },
+								{ "label": "74 スーパーロボット大戦OG（シュロウガ）", "value": 74 },
+								{ "label": "76 スーパーロボット大戦OG（リ・ブラスタＴ）", "value": 76 },
+								{ "label": "79 スーパーロボット大戦OG（アクシオ・バーグラー／アークグレン）", "value": 79 }
+							]
+						}
+					]
+				}
+			],
+			"saveScript": {
+				"needFileKey": "RPW_DATA",
+				"saveScript": ""
+			}
+		},
+		{
 			"label": "关卡奖励",
 			"tip": "",
 			"category": [
@@ -488,78 +605,6 @@
 				}
 			],
 			"dataKey": "stage",
-			"saveScript": {
-				"needFileKey": "stage",
-				"saveScript": "editSTGZ3OF2_editPart.js"
-			}
-		},
-		{
-			"label": "机体",
-			"tip": "",
-			"dataKey": "RPW_DATA",
-			"category": [
-				{
-					"label": "机体数据修改",
-					"tip": "",
-					"col": 3,
-					"items": [
-						{
-							"label": "选择机体",
-							"name": "targetPart",
-							"type": "select",
-							"optionUse": "unitList"
-						}
-					]
-				},
-				{
-					"label": "修改零件数据",
-					"tip": "先选择需要修改的零件",
-					"col": 4,
-					"enableKey": "targetPart",
-					"items": [
-						{
-							"label": "最大HP",
-							"name": "partData[targetPart].hp",
-							"type": "number"
-						},
-						{
-							"label": "最大EN",
-							"name": "partData[targetPart].en",
-							"type": "number"
-						},
-						{
-							"label": "装甲",
-							"name": "partData[targetPart].armor",
-							"type": "number"
-						},
-						{
-							"label": "武器&歌攻击力",
-							"name": "partData[targetPart].attack",
-							"type": "number"
-						},
-						{
-							"label": "价格",
-							"name": "partData[targetPart].price",
-							"type": "number"
-						},
-						{
-							"label": "移动力",
-							"name": "partData[targetPart].move",
-							"type": "number"
-						},
-						{
-							"label": "运动性",
-							"name": "partData[targetPart].mobility",
-							"type": "number"
-						},
-						{
-							"label": "照准值",
-							"name": "partData[targetPart].accuracy",
-							"type": "number"
-						}
-					]
-				}
-			],
 			"saveScript": {
 				"needFileKey": "stage",
 				"saveScript": "editSTGZ3OF2_editPart.js"

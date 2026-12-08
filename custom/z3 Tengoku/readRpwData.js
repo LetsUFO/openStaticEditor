@@ -11,8 +11,9 @@
  *   4. 执行加载方法 loadFile(ctx)：CRILAYLA 解压 → 解析 <mt> 容器 → 提取零件参数表
  * 没找到或找到多个都抛错，提示重新选择游戏目录。
  *
- * 返回数据（由 App.vue 写入 store）：{ fileSrc, size, partList, partData }
+ * 返回数据（由 App.vue 写入 store）：{ fileSrc, size, partList, partData, unitList, unitData }
  *   partData 以零件 ID 为键：partData["12"].hp 等。
+ *   unitData 以机体 ID 为键：unitData["271"].hp / workId / flag 等。
  *
  * 注意：ctx.filePath 可能来自界面手动输入，斜杠方向不确定，统一用 path.normalize 归一。
  */
@@ -34,6 +35,8 @@ const UNIT_LIST_FILE = path.join(__dirname, 'unitList.json');
 // boost-p 零件表：79 条记录（0 号为占位），每条 84 字节，1..78 对应 partList
 const PART_RECORD_SIZE = 84;
 const PART_COUNT = 78;
+// robot 机体表：1049 条记录（0 号为占位），每条 96 字节
+const ROBOT_RECORD_SIZE = 96;
 
 /**
  * CRILAYLA 解压。算法要点：
@@ -199,6 +202,99 @@ function compactPart(part) {
 }
 
 /* ------------------------------------------------------------------ */
+/* robot 机体表定位与解析                                              */
+/* ------------------------------------------------------------------ */
+
+/** 从解压数据里定位 robot 机体表，返回其数据区起始下标与长度 */
+function locateRobotTable(data) {
+	const nameAt = data.indexOf('robot\0');
+	if (nameAt < 0) throw new Error('文件格式不符：找不到 robot 机体表');
+	// 与 boost-p 布局一致：<chunk-head>(12) + 名称(8) + 总长 u32 + 数据长 u32，数据区在名称后 16 字节
+	const length = data.readUInt32LE(nameAt + 12);
+	return { start: nameAt + 16, length };
+}
+
+/**
+ * 读取一条 robot 机体记录的字段。
+ * 偏移通过多台机体交叉验证（unitList HP 与 robot 表 +0x1c 完全匹配 793/793，
+ * 独角兽机体代码 +0x32=97 匹配 giftMap）：
+ *   +0x04  敌我标志（u8，取值 0x00/0x04/0x08/0x10 位掩码）
+ *   +0x1c  HP（u16LE）
+ *   +0x20  EN 当前值（u16LE）
+ *   +0x22  EN 最大值（u16LE，同机体不同形态完全相同，值域 250-350）
+ *   +0x2a  装甲（u16LE，同机体不同形态完全相同，值域 1700-10000）
+ *   +0x32  机体代码（u16LE，独角兽=97）
+ *   +0x44  尺寸（u8，候选）
+ *   +0x45  地形适应 1（u8，候选，值域 0-4）
+ *   +0x46  地形适应 2（u8，候选，值域 0-4）
+ *   +0x47  地形适应 3（u8，候选，值域 0-4）
+ *   +0x48  地形适应 4（u8，候选，值域 0-4；スコープドッグ workId=5 取值 [01,00,03,04] 完全符合陸1海0空3宇4）
+ *   +0x58  作品 ID（u8，机体换乘归属判定的唯一数据字段）
+ *   +0x59  敌我标志 2（u8）
+ */
+function readRobotParams(rec, unit) {
+	return {
+		id: unit.value,
+		name: unit.label,
+		isBoss: !!unit.isBoss,
+		hp: rec.readUInt16LE(0x1c),
+		en: rec.readUInt16LE(0x20),
+		enMax: rec.readUInt16LE(0x22),
+		armor: rec.readUInt16LE(0x2a),
+		code: rec.readUInt16LE(0x32),
+		size: rec[0x44],
+		terrain: [rec[0x45], rec[0x46], rec[0x47], rec[0x48]],
+		flag: rec[0x04],
+		workId: rec[0x58],
+		enemyFlag: rec[0x59]
+	};
+}
+
+/** 从机体名剥离形态后缀 " - N"，取基名（换乘判定用）。 */
+function baseName(name) {
+	return name.replace(/\s*-\s*\d+$/, '');
+}
+
+/**
+ * 解析全部 robot 机体，并补充换乘组信息。
+ * 换乘规则（通过多机实测交叉验证）：
+ *   workId（+0x58 单字节）是机体换乘归属的唯一数据字段；
+ *   同一 workId 组内，按基名去重后若只有 1~2 个基名 → 独立机师，不可换乘；
+ *   ≥3 个基名 → 复数机师，可换乘。
+ * @param {Buffer} data 解压后的 <mt> 容器数据
+ * @param {{label:string,value:number,isBoss:boolean}[]} unitList 机体下拉表
+ * @returns {Record<string, any>} 以机体 ID（unitList.value）为 key 的字典
+ */
+function parseRobots(data, unitList) {
+	const { start, length } = locateRobotTable(data);
+	const totalCount = Math.floor(length / ROBOT_RECORD_SIZE);
+	const out = {};
+	for (const unit of unitList) {
+		const idx = unit.value;
+		if (idx < 0 || idx >= totalCount) continue;
+		const off = start + idx * ROBOT_RECORD_SIZE;
+		const rec = data.subarray(off, off + ROBOT_RECORD_SIZE);
+		out[String(idx)] = readRobotParams(rec, unit);
+	}
+
+	// 按 workId 分组，计算换乘相关元数据
+	const groups = {};
+	for (const [idStr, u] of Object.entries(out)) {
+		if (!groups[u.workId]) groups[u.workId] = [];
+		groups[u.workId].push(idStr);
+	}
+	for (const [idStr, u] of Object.entries(out)) {
+		const group = groups[u.workId] || [];
+		const baseNames = new Set(group.map(id2 => baseName(out[id2].name)));
+		u.transferGroup = group.map(Number);
+		u.transferGroupSize = group.length;
+		u.transferBaseNames = [...baseNames];
+		u.transferable = baseNames.size >= 3;
+	}
+	return out;
+}
+
+/* ------------------------------------------------------------------ */
 /* 加载                                                                */
 /* ------------------------------------------------------------------ */
 
@@ -214,13 +310,15 @@ function loadFile(ctx) {
 	const parts = parseParts(decoded, partList).map(compactPart);
 	// 返回给表单的数据按零件 ID 建索引，便于 targetPart（ID）直接用 partData[targetPart] 取值
 	const partData = Object.fromEntries(parts.map((part) => [String(part.id), part]));
+	// 解析 robot 机体表，以 unitList.value 为 key 建索引，便于表单 targetUnit 直接取值
+	const unitData = parseRobots(decoded, unitList);
 	return {
 		fileSrc: ctx.fileSrc,
 		size: buffer.length,
 		partList,
 		partData,
 		unitList,
-		unitData: {}
+		unitData
 	};
 }
 
