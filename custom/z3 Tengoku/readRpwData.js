@@ -24,6 +24,8 @@ const findFile = require('./lib');
 const DEFAULT_TARGET_NAME = 'RPW_DATA.CPK';
 // 零件下拉选项表，与本脚本同目录
 const PART_LIST_FILE = path.join(__dirname, 'partList.json');
+// 机体下拉选项表，与本脚本同目录
+const UNIT_LIST_FILE = path.join(__dirname, 'unitList.json');
 
 /* ------------------------------------------------------------------ */
 /* 零件表定位与解析                                                    */
@@ -207,11 +209,19 @@ function compactPart(part) {
 function loadFile(ctx) {
 	const buffer = fs.readFileSync(ctx.fileSrc);
 	const partList = JSON.parse(fs.readFileSync(PART_LIST_FILE, 'utf8'));
+	const unitList = JSON.parse(fs.readFileSync(UNIT_LIST_FILE, 'utf8'));
 	const decoded = decompressCrilayla(buffer);
 	const parts = parseParts(decoded, partList).map(compactPart);
 	// 返回给表单的数据按零件 ID 建索引，便于 targetPart（ID）直接用 partData[targetPart] 取值
 	const partData = Object.fromEntries(parts.map((part) => [String(part.id), part]));
-	return { fileSrc: ctx.fileSrc, size: buffer.length, partList, partData };
+	return {
+		fileSrc: ctx.fileSrc,
+		size: buffer.length,
+		partList,
+		partData,
+		unitList,
+		unitData: {}
+	};
 }
 
 /**

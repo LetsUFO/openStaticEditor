@@ -492,6 +492,78 @@
 				"needFileKey": "stage",
 				"saveScript": "editSTGZ3OF2_editPart.js"
 			}
+		},
+		{
+			"label": "机体",
+			"tip": "",
+			"dataKey": "RPW_DATA",
+			"category": [
+				{
+					"label": "机体数据修改",
+					"tip": "",
+					"col": 3,
+					"items": [
+						{
+							"label": "选择机体",
+							"name": "targetPart",
+							"type": "select",
+							"optionUse": "unitList"
+						}
+					]
+				},
+				{
+					"label": "修改零件数据",
+					"tip": "先选择需要修改的零件",
+					"col": 4,
+					"enableKey": "targetPart",
+					"items": [
+						{
+							"label": "最大HP",
+							"name": "partData[targetPart].hp",
+							"type": "number"
+						},
+						{
+							"label": "最大EN",
+							"name": "partData[targetPart].en",
+							"type": "number"
+						},
+						{
+							"label": "装甲",
+							"name": "partData[targetPart].armor",
+							"type": "number"
+						},
+						{
+							"label": "武器&歌攻击力",
+							"name": "partData[targetPart].attack",
+							"type": "number"
+						},
+						{
+							"label": "价格",
+							"name": "partData[targetPart].price",
+							"type": "number"
+						},
+						{
+							"label": "移动力",
+							"name": "partData[targetPart].move",
+							"type": "number"
+						},
+						{
+							"label": "运动性",
+							"name": "partData[targetPart].mobility",
+							"type": "number"
+						},
+						{
+							"label": "照准值",
+							"name": "partData[targetPart].accuracy",
+							"type": "number"
+						}
+					]
+				}
+			],
+			"saveScript": {
+				"needFileKey": "stage",
+				"saveScript": "editSTGZ3OF2_editPart.js"
+			}
 		}
 	],
 	"i18n": {
