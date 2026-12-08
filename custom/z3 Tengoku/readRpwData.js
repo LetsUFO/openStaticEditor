@@ -256,11 +256,12 @@ function baseName(name) {
 }
 
 /**
- * 解析全部 robot 机体，并补充换乘组信息。
- * 换乘规则（通过多机实测交叉验证）：
- *   workId（+0x58 单字节）是机体换乘归属的唯一数据字段；
- *   同一 workId 组内，按基名去重后若只有 1~2 个基名 → 独立机师，不可换乘；
- *   ≥3 个基名 → 复数机师，可换乘。
+ * 解析全部 robot 机体，并补充 workId 分组诊断信息。
+ * ⚠️ 注意（旧结论已推翻）：
+ *   之前认为 workId（+0x58 单字节）是"唯一换乘归属字段"，但实测一个机体可同时
+ *   给多个作品机师换乘——真实换乘权限数据结构尚未定位。
+ *   下方 transferGroup/transferable 仅作"workId 组内兄弟机密度"诊断参考，
+ *   不等价于游戏内实际换乘池边界。
  * @param {Buffer} data 解压后的 <mt> 容器数据
  * @param {{label:string,value:number,isBoss:boolean}[]} unitList 机体下拉表
  * @returns {Record<string, any>} 以机体 ID（unitList.value）为 key 的字典
