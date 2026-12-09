@@ -556,6 +556,9 @@ function loadFile(ctx) {
 	return {
 		fileSrc: ctx.fileSrc,
 		size: buffer.length,
+		// 解密后的完整 CPK 数据（用于调试和搜索）
+		_plain: plain,
+		_cpk: cpk,
 		entries: cpk.entries.map((e) => ({
 			id: e.ID,
 			size: e.FileSize,

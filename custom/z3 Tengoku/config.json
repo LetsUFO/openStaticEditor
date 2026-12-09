@@ -1,7 +1,7 @@
 {
 	"name": "第3次超级机器人大战Z：天狱篇 静态修改",
 	"appIcon": "icon.png",
-	"ver": "0.0.14",
+	"ver": "0.0.15",
 	"width": 1200,
 	"height": 760,
 	"background": {
@@ -243,7 +243,7 @@
 			"dataKey": "RPW_DATA",
 			"saveScript": {
 				"needFileKey": "RPW_DATA",
-				"saveScript": "editRPW_DATA.js"
+				"saveScript": "editRPW_DATA_part.js"
 			}
 		},
 		{
@@ -257,10 +257,16 @@
 					"col": 3,
 					"items": [
 						{
+							"label": "仅显示我方机体",
+							"name": "onlyOurUnit",
+							"type": "switch",
+							"value": true
+						},
+						{
 							"label": "选择机体",
 							"name": "targetUnit",
 							"type": "select",
-							"optionUse": "unitList"
+							"optionFilterFn": "unitListFilter"
 						}
 					]
 				},
@@ -297,6 +303,20 @@
 							"type": "number",
 							"min": 5,
 							"max": 30
+						},
+						{
+							"label": "运动性",
+							"name": "unitData[targetUnit].mobility",
+							"type": "number",
+							"min": 50,
+							"max": 300
+						},
+						{
+							"label": "强化芯片数",
+							"name": "unitData[targetUnit].chipSlots",
+							"type": "number",
+							"min": 1,
+							"max": 4
 						},
 						{
 							"label": "作品ID（workId / robot表+0x58）",
@@ -428,6 +448,7 @@
 					"label": "机体武器修改",
 					"tip": "",
 					"col": 3,
+					"enableKey": "targetUnit",
 					"items": [
 						{
 							"label": "武器1",

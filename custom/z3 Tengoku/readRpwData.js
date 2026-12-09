@@ -222,13 +222,15 @@ function locateRobotTable(data) {
  *   +0x1c  HP（u16LE）
  *   +0x20  EN 当前值（u16LE）
  *   +0x22  EN 最大值（u16LE，同机体不同形态完全相同，值域 250-350）
- *   +0x2a  装甲（u16LE，同机体不同形态完全相同，值域 1700-10000）
+ *   +0x26  运动性（u16LE）
+ *   +0x28  装甲（u16LE，值域 1100-1900，スコープドッグ=1100，ザンボット3=1750）
  *   +0x32  机体代码（u16LE，独角兽=97）
- *   +0x44  尺寸（u8，候选）
- *   +0x45  地形适应 1（u8，候选，值域 0-4）
- *   +0x46  地形适应 2（u8，候选，值域 0-4）
- *   +0x47  地形适应 3（u8，候选，值域 0-4）
- *   +0x48  地形适应 4（u8，候选，值域 0-4；スコープドッグ workId=5 取值 [01,00,03,04] 完全符合陸1海0空3宇4）
+ *   +0x44  移动力（u8，值域 5-8）
+ *   +0x45  地形适应 1（u8，值域 0-4；0=不可，1=C，2=B，3=A，4=S）
+ *   +0x46  地形适应 2（u8，值域 0-4）
+ *   +0x47  地形适应 3（u8，值域 0-4）
+ *   +0x48  地形适应 4（u8，值域 0-4；スコープドッグ workId=5 取值 [01,00,03,04] 完全符合陸1海0空3宇4）
+ *   +0x49  强化芯片数（u8，值域 0-4）
  *   +0x58  作品 ID（u8，机体换乘归属判定的唯一数据字段）
  *   +0x59  敌我标志 2（u8）
  */
@@ -240,10 +242,12 @@ function readRobotParams(rec, unit) {
 		hp: rec.readUInt16LE(0x1c),
 		en: rec.readUInt16LE(0x20),
 		enMax: rec.readUInt16LE(0x22),
-		armor: rec.readUInt16LE(0x2a),
+		mobility: rec.readUInt16LE(0x26),
+		armor: rec.readUInt16LE(0x28),
 		code: rec.readUInt16LE(0x32),
-		size: rec[0x44],
+		move: rec[0x44],
 		terrain: [rec[0x45], rec[0x46], rec[0x47], rec[0x48]],
+		chipSlots: rec[0x49],
 		flag: rec[0x04],
 		workId: rec[0x58],
 		enemyFlag: rec[0x59]
@@ -286,7 +290,7 @@ function parseRobots(data, unitList) {
 	}
 	for (const [idStr, u] of Object.entries(out)) {
 		const group = groups[u.workId] || [];
-		const baseNames = new Set(group.map(id2 => baseName(out[id2].name)));
+		const baseNames = new Set(group.map((id2) => baseName(out[id2].name)));
 		u.transferGroup = group.map(Number);
 		u.transferGroupSize = group.length;
 		u.transferBaseNames = [...baseNames];
@@ -319,7 +323,20 @@ function loadFile(ctx) {
 		partList,
 		partData,
 		unitList,
-		unitData
+		unitData,
+		functionTextList: [
+			{
+				name: 'unitListFilter',
+				function: `function (store) {
+					if(store.onlyOurUnit){
+						return store.unitList.filter(li=>li.isOur);
+					}
+					else{
+						return store.unitList;
+					}
+				}`
+			}
+		]
 	};
 }
 
