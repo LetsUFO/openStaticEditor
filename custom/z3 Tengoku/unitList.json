@@ -48,7 +48,7 @@
     "isBoss": false
   },
   {
-    "label": "シャトル",
+    "label": "シャトル - 19",
     "value": 19,
     "hp": 5200,
     "isBoss": false
@@ -162,7 +162,7 @@
     "isBoss": false
   },
   {
-    "label": "コスモクラッシャー",
+    "label": "コスモクラッシャー - 55",
     "value": 55,
     "hp": 4800,
     "isBoss": false
@@ -258,13 +258,13 @@
     "isBoss": false
   },
   {
-    "label": "スコープドッグＲＭ - 75",
+    "label": "スコープドッグ（ラウンドムーバ－装備） - 75",
     "value": 75,
     "hp": 4000,
     "isBoss": false
   },
   {
-    "label": "スコープドッグＲＭ - 76",
+    "label": "スコープドッグ（ラウンドムーバ－装備） - 76",
     "value": 76,
     "hp": 4200,
     "isBoss": false
@@ -294,7 +294,7 @@
     "isBoss": false
   },
   {
-    "label": "ベルゼルガＤＴ",
+    "label": "ベルゼルガＤＴ - 81",
     "value": 81,
     "hp": 4700,
     "isBoss": false
@@ -384,13 +384,13 @@
     "isBoss": false
   },
   {
-    "label": "バーグラリードッグ - 98",
+    "label": "バーグラリードッグ　黒い稲妻旅団仕様 - 98",
     "value": 98,
     "hp": 5400,
     "isBoss": false
   },
   {
-    "label": "バーグラリードッグ - 99",
+    "label": "バーグラリードッグ　黒い稲妻旅団仕様 - 99",
     "value": 99,
     "hp": 6400,
     "isBoss": false
@@ -420,7 +420,7 @@
     "isBoss": false
   },
   {
-    "label": "地上戦艦",
+    "label": "地上戦艦 - 104",
     "value": 104,
     "hp": 44000,
     "isBoss": false
@@ -570,13 +570,13 @@
     "isBoss": false
   },
   {
-    "label": "リ・ガズィ",
+    "label": "リ・ガズィ - 158",
     "value": 158,
     "hp": 4800,
     "isBoss": false
   },
   {
-    "label": "リ・ガズィ（ＢＷＳ）",
+    "label": "リ・ガズィ（ＢＷＳ） - 159",
     "value": 159,
     "hp": 4800,
     "isBoss": false
@@ -648,7 +648,7 @@
     "isBoss": false
   },
   {
-    "label": "α・アジール",
+    "label": "α・アジール - 171",
     "value": 171,
     "hp": 8200,
     "isBoss": false
@@ -666,7 +666,7 @@
     "isBoss": false
   },
   {
-    "label": "レウルーラ",
+    "label": "レウルーラ - 174",
     "value": 174,
     "hp": 56000,
     "isBoss": false
@@ -768,7 +768,7 @@
     "isBoss": false
   },
   {
-    "label": "リーオー",
+    "label": "リーオー - 201",
     "value": 201,
     "hp": 3900,
     "isBoss": false
@@ -834,7 +834,7 @@
     "isBoss": false
   },
   {
-    "label": "ダブルオーライザー",
+    "label": "ダブルオーライザー（粒子貯蔵タンク型） - 230",
     "value": 230,
     "hp": 5600,
     "isBoss": false
@@ -936,19 +936,19 @@
     "isBoss": false
   },
   {
-    "label": "ブレイヴ - 247",
+    "label": "ブレイヴ指揮官用試験機 - 247",
     "value": 247,
     "hp": 5500,
     "isBoss": false
   },
   {
-    "label": "ブレイヴ - 248",
+    "label": "ブレイヴ指揮官用試験機 - 248",
     "value": 248,
     "hp": 5500,
     "isBoss": false
   },
   {
-    "label": "ＥＬＳ　ＧＮ－ＸⅣ",
+    "label": "ＥＬＳ　ＧＮ－ＸⅣ - 255",
     "value": 255,
     "hp": 14600,
     "isBoss": false
@@ -960,145 +960,145 @@
     "isBoss": false
   },
   {
-    "label": "ユニコーンガンダム - 264",
+    "label": "ユニコーンガンダム（ユニコーンモード） - 264",
     "value": 264,
     "hp": 5100,
     "isBoss": false
   },
   {
-    "label": "ユニコーンガンダム - 265",
+    "label": "ユニコーンガンダム（デストロイモード） - 265",
     "value": 265,
     "hp": 5100,
     "isBoss": false
   },
   {
-    "label": "ユニコーンガンダム - 266",
+    "label": "ユニコーンガンダム（ユニコーンモード） - 266",
     "value": 266,
     "hp": 5100,
     "isBoss": false
   },
   {
-    "label": "ユニコーンガンダム - 267",
+    "label": "ユニコーンガンダム（デストロイモード） - 267",
     "value": 267,
     "hp": 5100,
     "isBoss": false
   },
   {
-    "label": "ユニコーンガンダム - 268",
+    "label": "ユニコーンガンダム（ユニコーンモード） - 268",
     "value": 268,
     "hp": 5100,
     "isBoss": false
   },
   {
-    "label": "ユニコーンガンダム - 269",
+    "label": "ユニコーンガンダム（デストロイモード） - 269",
     "value": 269,
     "hp": 5100,
     "isBoss": false
   },
   {
-    "label": "ユニコーンガンダム - 270",
+    "label": "ユニコーンガンダム（ユニコーンモード） - 270",
     "value": 270,
     "hp": 5100,
     "isBoss": false
   },
   {
-    "label": "ユニコーンガンダム - 271",
+    "label": "ユニコーンガンダム（デストロイモード） - 271",
     "value": 271,
     "hp": 5100,
     "isBoss": false
   },
   {
-    "label": "ＦＡ・ユニコーンガンダム - 272",
+    "label": "フルアーマー・ユニコーンガンダム（ユニコーンモード） - 272",
     "value": 272,
     "hp": 5100,
     "isBoss": false
   },
   {
-    "label": "ＦＡ・ユニコーンガンダム - 273",
+    "label": "フルアーマー・ユニコーンガンダム（デストロイモード） - 273",
     "value": 273,
     "hp": 5100,
     "isBoss": false
   },
   {
-    "label": "ユニコーンガンダム - 274",
+    "label": "ユニコーンガンダム（ユニコーンモード） - 274",
     "value": 274,
     "hp": 5100,
     "isBoss": false
   },
   {
-    "label": "ユニコーンガンダム - 275",
+    "label": "ユニコーンガンダム（デストロイモード） - 275",
     "value": 275,
     "hp": 5100,
     "isBoss": false
   },
   {
-    "label": "ＦＡ・ユニコーンガンダム - 276",
+    "label": "フルアーマー・ユニコーンガンダム（ユニコーンモード） - 276",
     "value": 276,
     "hp": 5100,
     "isBoss": false
   },
   {
-    "label": "ＦＡ・ユニコーンガンダム - 277",
+    "label": "フルアーマー・ユニコーンガンダム（デストロイモード） - 277",
     "value": 277,
     "hp": 5100,
     "isBoss": false
   },
   {
-    "label": "バンシィ - 278",
+    "label": "バンシィ（ユニコーンモード） - 278",
     "value": 278,
     "hp": 25000,
     "isBoss": false
   },
   {
-    "label": "バンシィ - 279",
+    "label": "バンシィ（デストロイモード） - 279",
     "value": 279,
     "hp": 28000,
     "isBoss": false
   },
   {
-    "label": "バンシィ・ノルン - 280",
+    "label": "バンシィ・ノルン（ユニコーンモード） - 280",
     "value": 280,
     "hp": 45000,
     "isBoss": false
   },
   {
-    "label": "バンシィ・ノルン - 281",
+    "label": "バンシィ・ノルン（デストロイモード） - 281",
     "value": 281,
     "hp": 55000,
     "isBoss": false
   },
   {
-    "label": "バンシィ・ノルン - 282",
+    "label": "バンシィ・ノルン（ユニコーンモード） - 282",
     "value": 282,
     "hp": 60000,
     "isBoss": false
   },
   {
-    "label": "バンシィ・ノルン - 283",
+    "label": "バンシィ・ノルン（デストロイモード） - 283",
     "value": 283,
     "hp": 14464,
     "isBoss": false
   },
   {
-    "label": "バンシィ・ノルン - 284",
+    "label": "バンシィ・ノルン（ユニコーンモード） - 284",
     "value": 284,
     "hp": 5300,
     "isBoss": false
   },
   {
-    "label": "バンシィ・ノルン - 285",
+    "label": "バンシィ・ノルン（デストロイモード） - 285",
     "value": 285,
     "hp": 5300,
     "isBoss": false
   },
   {
-    "label": "バンシィ・ノルン - 286",
+    "label": "バンシィ・ノルン（ユニコーンモード） - 286",
     "value": 286,
     "hp": 5300,
     "isBoss": false
   },
   {
-    "label": "バンシィ・ノルン - 287",
+    "label": "バンシィ・ノルン（デストロイモード） - 287",
     "value": 287,
     "hp": 5300,
     "isBoss": false
@@ -1164,25 +1164,25 @@
     "isBoss": false
   },
   {
-    "label": "ロト",
+    "label": "ロト - 298",
     "value": 298,
     "hp": 4800,
     "isBoss": false
   },
   {
-    "label": "ジェガン - 299",
+    "label": "ジェガン（エコーズ仕様機） - 299",
     "value": 299,
     "hp": 5000,
     "isBoss": false
   },
   {
-    "label": "ジェスタ",
+    "label": "ジェスタ - 300",
     "value": 300,
     "hp": 5200,
     "isBoss": false
   },
   {
-    "label": "ネェル・アーガマ",
+    "label": "ネェル・アーガマ - 301",
     "value": 301,
     "hp": 12000,
     "isBoss": false
@@ -1344,19 +1344,19 @@
     "isBoss": false
   },
   {
-    "label": "ジュアッグ",
+    "label": "ジュアッグ - 328",
     "value": 328,
     "hp": 6500,
     "isBoss": false
   },
   {
-    "label": "ズゴック",
+    "label": "ズゴック - 329",
     "value": 329,
     "hp": 4800,
     "isBoss": false
   },
   {
-    "label": "バイアラン・カスタム",
+    "label": "バイアラン・カスタム - 330",
     "value": 330,
     "hp": 5400,
     "isBoss": false
@@ -1446,19 +1446,19 @@
     "isBoss": false
   },
   {
-    "label": "宇宙怪獣・上陸艇",
+    "label": "宇宙怪獣・上陸艇 - 351",
     "value": 351,
     "hp": 24000,
     "isBoss": false
   },
   {
-    "label": "宇宙怪獣・巡洋艦級",
+    "label": "宇宙怪獣・巡洋艦級 - 352",
     "value": 352,
     "hp": 32000,
     "isBoss": false
   },
   {
-    "label": "宇宙怪獣・混合型",
+    "label": "宇宙怪獣・混合型 - 353",
     "value": 353,
     "hp": 45000,
     "isBoss": false
@@ -1596,19 +1596,19 @@
     "isBoss": false
   },
   {
-    "label": "宇宙怪獣・ツインテール級",
+    "label": "宇宙怪獣・ツインテール級 - 380",
     "value": 380,
     "hp": 7800,
     "isBoss": false
   },
   {
-    "label": "宇宙怪獣・ビーストロン級",
+    "label": "宇宙怪獣・ビーストロン級 - 381",
     "value": 381,
     "hp": 21000,
     "isBoss": false
   },
   {
-    "label": "宇宙怪獣・ザザゴラス級",
+    "label": "宇宙怪獣・ザザゴラス級 - 382",
     "value": 382,
     "hp": 6000,
     "isBoss": false
@@ -1656,271 +1656,271 @@
     "isBoss": false
   },
   {
-    "label": "ＶＦ－１９改Ｆバルキリー - 394",
+    "label": "ＶＦ－１９改ファイヤーバルキリー - 394",
     "value": 394,
     "hp": 4400,
     "isBoss": false
   },
   {
-    "label": "ＶＦ－１９改Ｆバルキリー - 395",
+    "label": "ＶＦ－１９改ファイヤーバルキリー - 395",
     "value": 395,
     "hp": 4400,
     "isBoss": false
   },
   {
-    "label": "ＶＦ－１９改Ｆバルキリー - 396",
+    "label": "ＶＦ－１９改ファイヤーバルキリー - 396",
     "value": 396,
     "hp": 4400,
     "isBoss": false
   },
   {
-    "label": "ＶＦ－２２Ｓ　ＳボーゲルⅡＦ",
+    "label": "ＶＦ－２２ＳシュトゥルムボーゲルⅡ　ファイターモード - 397",
     "value": 397,
     "hp": 4700,
     "isBoss": false
   },
   {
-    "label": "ＶＦ－２２Ｓ　ＳボーゲルⅡＢ",
+    "label": "ＶＦ－２２ＳシュトゥルムボーゲルⅡ　バトロイドモード - 398",
     "value": 398,
     "hp": 4700,
     "isBoss": false
   },
   {
-    "label": "ＶＦ－２５ＦメサイアＦ・ＴＰ - 403",
+    "label": "ＶＦ－２５Ｆメサイア　ファイターモード・トルネードパック装備（大気圏内仕様） - 403",
     "value": 403,
     "hp": 4900,
     "isBoss": false
   },
   {
-    "label": "ＶＦ－２５ＦメサイアＢ・ＴＰ - 404",
+    "label": "ＶＦ－２５Ｆメサイア　バトロイドモード・トルネードパック装備（大気圏内仕様） - 404",
     "value": 404,
     "hp": 4900,
     "isBoss": false
   },
   {
-    "label": "ＶＦ－２５ＦメサイアＦ・ＴＰ - 405",
+    "label": "ＶＦ－２５Ｆメサイア　ファイターモード・トルネードパック装備（大気圏外仕様） - 405",
     "value": 405,
     "hp": 4900,
     "isBoss": false
   },
   {
-    "label": "ＶＦ－２５ＦメサイアＢ・ＴＰ - 406",
+    "label": "ＶＦ－２５Ｆメサイア　バトロイドモード・トルネードパック装備（大気圏外仕様） - 406",
     "value": 406,
     "hp": 4900,
     "isBoss": false
   },
   {
-    "label": "ＶＦ－２５ＧメサイアＦ・ＴＰ - 407",
+    "label": "ＶＦ－２５Ｇメサイア　ファイターモード・トルネードパック装備（大気圏内仕様） - 407",
     "value": 407,
     "hp": 4900,
     "isBoss": false
   },
   {
-    "label": "ＶＦ－２５ＧメサイアＢ・ＴＰ - 408",
+    "label": "ＶＦ－２５Ｇメサイア　バトロイドモード・トルネードパック装備（大気圏内仕様） - 408",
     "value": 408,
     "hp": 4900,
     "isBoss": false
   },
   {
-    "label": "ＶＦ－２５ＧメサイアＦ・ＴＰ - 409",
+    "label": "ＶＦ－２５Ｇメサイア　ファイターモード・トルネードパック装備（大気圏外仕様） - 409",
     "value": 409,
     "hp": 4900,
     "isBoss": false
   },
   {
-    "label": "ＶＦ－２５ＧメサイアＢ・ＴＰ - 410",
+    "label": "ＶＦ－２５Ｇメサイア　バトロイドモード・トルネードパック装備（大気圏外仕様） - 410",
     "value": 410,
     "hp": 4900,
     "isBoss": false
   },
   {
-    "label": "ＲＶＦ－２５メサイアＦ",
+    "label": "ＲＶＦ－２５メサイア　ファイターモード - 411",
     "value": 411,
     "hp": 4500,
     "isBoss": false
   },
   {
-    "label": "ＲＶＦ－２５メサイアＢ",
+    "label": "ＲＶＦ－２５メサイア　バトロイドモード - 412",
     "value": 412,
     "hp": 4500,
     "isBoss": false
   },
   {
-    "label": "ＲＶＦ－２５メサイアＦ・ＳＰ",
+    "label": "ＲＶＦ－２５メサイア　ファイターモード・スーパーパック装備 - 413",
     "value": 413,
     "hp": 5000,
     "isBoss": false
   },
   {
-    "label": "ＲＶＦ－２５メサイアＢ・ＳＰ",
+    "label": "ＲＶＦ－２５メサイア　バトロイドモード・スーパーパック装備 - 414",
     "value": 414,
     "hp": 5000,
     "isBoss": false
   },
   {
-    "label": "ＶＦ－２５ＳメサイアＦ・ＴＰ - 415",
+    "label": "ＶＦ－２５Ｓメサイア　ファイターモード・トルネードパック装備（大気圏内仕様） - 415",
     "value": 415,
     "hp": 4900,
     "isBoss": false
   },
   {
-    "label": "ＶＦ－２５ＳメサイアＢ・ＴＰ - 416",
+    "label": "ＶＦ－２５Ｓメサイア　バトロイドモード・トルネードパック装備（大気圏内仕様） - 416",
     "value": 416,
     "hp": 4900,
     "isBoss": false
   },
   {
-    "label": "ＶＦ－２５ＳメサイアＦ・ＴＰ - 417",
+    "label": "ＶＦ－２５Ｓメサイア　ファイターモード・トルネードパック装備（大気圏外仕様） - 417",
     "value": 417,
     "hp": 4900,
     "isBoss": false
   },
   {
-    "label": "ＶＦ－２５ＳメサイアＢ・ＴＰ - 418",
+    "label": "ＶＦ－２５Ｓメサイア　バトロイドモード・トルネードパック装備（大気圏外仕様） - 418",
     "value": 418,
     "hp": 4900,
     "isBoss": false
   },
   {
-    "label": "クァドラン・レア",
+    "label": "クァドラン・レア - 419",
     "value": 419,
     "hp": 4900,
     "isBoss": false
   },
   {
-    "label": "ＶＢ－６ケーニッヒモンスターＳ",
+    "label": "ＶＢ－６ケーニッヒモンスター　シャトルモード - 420",
     "value": 420,
     "hp": 6400,
     "isBoss": false
   },
   {
-    "label": "マクロス・クォーター要塞艦型 - 421",
+    "label": "マクロス・クォーター（要塞艦型） - 421",
     "value": 421,
     "hp": 12400,
     "isBoss": false
   },
   {
-    "label": "マクロス・クォーター強攻型 - 422",
+    "label": "マクロス・クォーター（強攻型） - 422",
     "value": 422,
     "hp": 12400,
     "isBoss": false
   },
   {
-    "label": "マクロス・クォーター要塞艦型 - 423",
+    "label": "マクロス・クォーター（要塞艦型） - 423",
     "value": 423,
     "hp": 12400,
     "isBoss": false
   },
   {
-    "label": "マクロス・クォーター強攻型 - 424",
+    "label": "マクロス・クォーター（強攻型） - 424",
     "value": 424,
     "hp": 12400,
     "isBoss": false
   },
   {
-    "label": "ＹＦ－２９デュランダルＦ・ＳＰ - 425",
+    "label": "ＹＦ－２９デュランダル　ファイターモード・スーパーパック装備（大気圏内仕様） - 425",
     "value": 425,
     "hp": 4800,
     "isBoss": false
   },
   {
-    "label": "ＹＦ－２９デュランダルＢ・ＳＰ - 426",
+    "label": "ＹＦ－２９デュランダル　バトロイドモード・スーパーパック装備（大気圏内仕様） - 426",
     "value": 426,
     "hp": 4800,
     "isBoss": false
   },
   {
-    "label": "ＹＦ－２９デュランダルＦ・ＳＰ - 427",
+    "label": "ＹＦ－２９デュランダル　ファイターモード・スーパーパック装備（大気圏内仕様） - 427",
     "value": 427,
     "hp": 5000,
     "isBoss": false
   },
   {
-    "label": "ＹＦ－２９デュランダルＢ・ＳＰ - 428",
+    "label": "ＹＦ－２９デュランダル　バトロイドモード・スーパーパック装備（大気圏内仕様） - 428",
     "value": 428,
     "hp": 5000,
     "isBoss": false
   },
   {
-    "label": "ＹＦ－２９デュランダルＦ・ＳＰ - 429",
+    "label": "ＹＦ－２９デュランダル　ファイターモード・スーパーパック装備（大気圏内仕様） - 429",
     "value": 429,
     "hp": 5000,
     "isBoss": false
   },
   {
-    "label": "ＹＦ－２９デュランダルＢ・ＳＰ - 430",
+    "label": "ＹＦ－２９デュランダル　バトロイドモード・スーパーパック装備（大気圏内仕様） - 430",
     "value": 430,
     "hp": 5000,
     "isBoss": false
   },
   {
-    "label": "ＹＦ－２９デュランダルＦ・ＳＰ - 431",
+    "label": "ＹＦ－２９デュランダル　ファイターモード・スーパーパック装備（大気圏外仕様） - 431",
     "value": 431,
     "hp": 5000,
     "isBoss": false
   },
   {
-    "label": "ＹＦ－２９デュランダルＢ・ＳＰ - 432",
+    "label": "ＹＦ－２９デュランダル　バトロイドモード・スーパーパック装備（大気圏外仕様） - 432",
     "value": 432,
     "hp": 5000,
     "isBoss": false
   },
   {
-    "label": "ＹＦ－２９デュランダルＦ・ＳＰ - 433",
+    "label": "ＹＦ－２９デュランダル　ファイターモード・スーパーパック装備（大気圏外仕様） - 433",
     "value": 433,
     "hp": 5000,
     "isBoss": false
   },
   {
-    "label": "ＹＦ－２９デュランダルＢ・ＳＰ - 434",
+    "label": "ＹＦ－２９デュランダル　バトロイドモード・スーパーパック装備（大気圏外仕様） - 434",
     "value": 434,
     "hp": 5000,
     "isBoss": false
   },
   {
-    "label": "ＹＦ－２９デュランダルＦ・ＳＰ - 435",
+    "label": "ＹＦ－２９デュランダル　ファイターモード・スーパーパック装備（大気圏外仕様） - 435",
     "value": 435,
     "hp": 5000,
     "isBoss": false
   },
   {
-    "label": "ＹＦ－２９デュランダルＢ・ＳＰ - 436",
+    "label": "ＹＦ－２９デュランダル　バトロイドモード・スーパーパック装備（大気圏外仕様） - 436",
     "value": 436,
     "hp": 5000,
     "isBoss": false
   },
   {
-    "label": "ＶＦ－２７γルシファーＦ・ＳＰ - 437",
+    "label": "ＶＦ－２７γルシファー　ファイターモード・スーパーパック装備 - 437",
     "value": 437,
     "hp": 5100,
     "isBoss": false
   },
   {
-    "label": "ＶＦ－２７γルシファーＢ・ＳＰ - 438",
+    "label": "ＶＦ－２７γルシファー　バトロイドモード・スーパーパック装備 - 438",
     "value": 438,
     "hp": 5100,
     "isBoss": false
   },
   {
-    "label": "ＶＦ－２７γルシファーＦ・ＳＰ - 439",
+    "label": "ＶＦ－２７γルシファー　ファイターモード・スーパーパック装備 - 439",
     "value": 439,
     "hp": 42000,
     "isBoss": false
   },
   {
-    "label": "ＶＦ－２７γルシファーＢ・ＳＰ - 440",
+    "label": "ＶＦ－２７γルシファー　バトロイドモード・スーパーパック装備 - 440",
     "value": 440,
     "hp": 42000,
     "isBoss": false
   },
   {
-    "label": "ゴーストＶ９ - 441",
+    "label": "ＡＩＦ－９Ｖ - 441",
     "value": 441,
     "hp": 7000,
     "isBoss": false
   },
   {
-    "label": "ゴーストＶ９ - 442",
+    "label": "ＡＩＦ－９Ｖ - 442",
     "value": 442,
     "hp": 9000,
     "isBoss": false
@@ -1968,7 +1968,7 @@
     "isBoss": false
   },
   {
-    "label": "クイーン・フロンティア",
+    "label": "クイーン・フロンティア - 466",
     "value": 466,
     "hp": 28928,
     "isBoss": false
@@ -2100,7 +2100,7 @@
     "isBoss": false
   },
   {
-    "label": "コーウェン＆スティンガー",
+    "label": "コーウェン＆スティンガー - 492",
     "value": 492,
     "hp": 18464,
     "isBoss": false
@@ -2148,7 +2148,7 @@
     "isBoss": false
   },
   {
-    "label": "ビューナスＡ",
+    "label": "ビューナスＡ - 504",
     "value": 504,
     "hp": 5400,
     "isBoss": false
@@ -2166,37 +2166,37 @@
     "isBoss": true
   },
   {
-    "label": "ゴーストファイアーＶ９",
+    "label": "ゴーストファイアーＶ９ - 507",
     "value": 507,
     "hp": 28000,
     "isBoss": false
   },
   {
-    "label": "ゴウキューンＵ５",
+    "label": "ゴウキューンＵ５ - 508",
     "value": 508,
     "hp": 28000,
     "isBoss": false
   },
   {
-    "label": "ジェイサーＪ１",
+    "label": "ジェイサーＪ１ - 509",
     "value": 509,
     "hp": 28000,
     "isBoss": false
   },
   {
-    "label": "バジンＢ９",
+    "label": "バジンＢ９ - 510",
     "value": 510,
     "hp": 28000,
     "isBoss": false
   },
   {
-    "label": "バルガスＶ５",
+    "label": "バルガスＶ５ - 511",
     "value": 511,
     "hp": 28000,
     "isBoss": false
   },
   {
-    "label": "グロゴスＧ５",
+    "label": "グロゴスＧ５ - 512",
     "value": 512,
     "hp": 28000,
     "isBoss": false
@@ -2316,7 +2316,7 @@
     "isBoss": false
   },
   {
-    "label": "フレイムワーク",
+    "label": "ヘテロダイン・コンパーゲス - 536",
     "value": 536,
     "hp": 16000,
     "isBoss": false
@@ -2418,7 +2418,7 @@
     "isBoss": false
   },
   {
-    "label": "ＡＲＸ－８　レーバテイン - 562",
+    "label": "ＡＲＸ－８　レーバテイン（緊急展開ブースターＸＬ－３装備） - 562",
     "value": 562,
     "hp": 4900,
     "isBoss": false
@@ -2814,7 +2814,7 @@
     "isBoss": false
   },
   {
-    "label": "ケルビム兵",
+    "label": "ケルビム兵 - 638",
     "value": 638,
     "hp": 15000,
     "isBoss": false
@@ -2934,61 +2934,61 @@
     "isBoss": false
   },
   {
-    "label": "スペースキングキタン",
+    "label": "スペースキングキタン - 666",
     "value": 666,
     "hp": 9600,
     "isBoss": false
   },
   {
-    "label": "スペースヨーコＷタンク",
+    "label": "スペースヨーコＷタンク - 667",
     "value": 667,
     "hp": 9400,
     "isBoss": false
   },
   {
-    "label": "ムガン",
+    "label": "ムガン - 668",
     "value": 668,
     "hp": 9500,
     "isBoss": false
   },
   {
-    "label": "上級ムガン",
+    "label": "上級ムガン - 669",
     "value": 669,
     "hp": 12000,
     "isBoss": false
   },
   {
-    "label": "アシュタンガ級",
+    "label": "アシュタンガ級 - 670",
     "value": 670,
     "hp": 62000,
     "isBoss": false
   },
   {
-    "label": "ハスタグライ級",
+    "label": "ハスタグライ級 - 671",
     "value": 671,
     "hp": 30000,
     "isBoss": false
   },
   {
-    "label": "パダ級",
+    "label": "パダ級 - 672",
     "value": 672,
     "hp": 35000,
     "isBoss": false
   },
   {
-    "label": "エヴァンゲリオン初号機",
+    "label": "汎用ヒト型決戦兵器　人造人間エヴァンゲリオン　試験初号機 - 677",
     "value": 677,
     "hp": 7300,
     "isBoss": false
   },
   {
-    "label": "エヴァンゲリオン改２号機γ",
+    "label": "汎用ヒト型決戦兵器　人造人間エヴァンゲリオン　正規実用型　改２号機γ - 685",
     "value": 685,
     "hp": 7600,
     "isBoss": false
   },
   {
-    "label": "エヴァンゲリオン８号機",
+    "label": "汎用ヒト型決戦兵器　人造人間エヴァンゲリオン　正規実用型（ヴィレカスタム）８号機β - 686",
     "value": 686,
     "hp": 7400,
     "isBoss": false
@@ -3006,7 +3006,7 @@
     "isBoss": false
   },
   {
-    "label": "エヴァンゲリオンＭａｒｋ．０９",
+    "label": "エヴァンゲリオンＭａｒｋ．０９ - 689",
     "value": 689,
     "hp": 7200,
     "isBoss": false
@@ -3036,61 +3036,61 @@
     "isBoss": false
   },
   {
-    "label": "チェインバー - 712",
+    "label": "チェインバー・Ｋ６８２１ - 712",
     "value": 712,
     "hp": 4400,
     "isBoss": false
   },
   {
-    "label": "チェインバー - 713",
+    "label": "チェインバー・Ｋ６８２１ - 713",
     "value": 713,
     "hp": 4400,
     "isBoss": false
   },
   {
-    "label": "チェインバー - 714",
+    "label": "チェインバー・Ｋ６８２１ - 714",
     "value": 714,
     "hp": 4400,
     "isBoss": false
   },
   {
-    "label": "チェインバー - 715",
+    "label": "チェインバー・Ｋ６８２１ - 715",
     "value": 715,
     "hp": 4400,
     "isBoss": false
   },
   {
-    "label": "ストライカー - 716",
+    "label": "ストライカー・Ｘ３７５２ - 716",
     "value": 716,
     "hp": 13000,
     "isBoss": false
   },
   {
-    "label": "ストライカー - 717",
+    "label": "ストライカー・Ｘ３７５２ - 717",
     "value": 717,
     "hp": 46000,
     "isBoss": false
   },
   {
-    "label": "ストライカー - 718",
+    "label": "ストライカー・Ｘ３７５２ - 718",
     "value": 718,
     "hp": 10464,
     "isBoss": false
   },
   {
-    "label": "ストライカー - 720",
+    "label": "ストライカー・Ｘ３７５２ - 720",
     "value": 720,
     "hp": 4600,
     "isBoss": false
   },
   {
-    "label": "クジライカ",
+    "label": "クジライカ - 721",
     "value": 721,
     "hp": 2800,
     "isBoss": false
   },
   {
-    "label": "ヒディアーズ",
+    "label": "ヒディアーズ - 722",
     "value": 722,
     "hp": 7500,
     "isBoss": false
@@ -3108,13 +3108,13 @@
     "isBoss": false
   },
   {
-    "label": "海賊ユンボロ",
+    "label": "海賊ユンボロ - 725",
     "value": 725,
     "hp": 5200,
     "isBoss": false
   },
   {
-    "label": "ストライカー - 726",
+    "label": "ストライカー・Ｘ３７５２ - 726",
     "value": 726,
     "hp": 48000,
     "isBoss": false
@@ -3258,7 +3258,7 @@
     "isBoss": false
   },
   {
-    "label": "ディオスク",
+    "label": "ディオスク - 755",
     "value": 755,
     "hp": 18000,
     "isBoss": false
@@ -3816,7 +3816,7 @@
     "isBoss": false
   },
   {
-    "label": "アドヴェント",
+    "label": "アドヴェント - 854",
     "value": 854,
     "hp": 100,
     "isBoss": false
@@ -4122,13 +4122,13 @@
     "isBoss": false
   },
   {
-    "label": "アークグレン",
+    "label": "アークグレン - 923",
     "value": 923,
     "hp": 13000,
     "isBoss": false
   },
   {
-    "label": "アークグレンラガン",
+    "label": "アークグレンラガン - 924",
     "value": 924,
     "hp": 13000,
     "isBoss": false
@@ -4146,13 +4146,13 @@
     "isBoss": false
   },
   {
-    "label": "エヴァンゲリオン２号機",
+    "label": "汎用ヒト型決戦兵器　人造人間エヴァンゲリオン　正規実用型２号機（先行量産機） - 929",
     "value": 929,
     "hp": 7500,
     "isBoss": false
   },
   {
-    "label": "ガルダ",
+    "label": "ガルダ - 930",
     "value": 930,
     "hp": 10000,
     "isBoss": false
@@ -4206,7 +4206,7 @@
     "isBoss": false
   },
   {
-    "label": "オーガス",
+    "label": "オーガス - 939",
     "value": 939,
     "hp": 4000,
     "isBoss": false
@@ -4278,19 +4278,19 @@
     "isBoss": false
   },
   {
-    "label": "チェインバー - 953",
+    "label": "チェインバー・Ｋ６８２１ - 953",
     "value": 953,
     "hp": 4500,
     "isBoss": false
   },
   {
-    "label": "ストライカー - 954",
+    "label": "ストライカー・Ｘ３７５２ - 954",
     "value": 954,
     "hp": 7200,
     "isBoss": false
   },
   {
-    "label": "ＶＦ－１１",
+    "label": "ＶＦ－１１ - 955",
     "value": 955,
     "hp": 7200,
     "isBoss": false
@@ -4338,13 +4338,13 @@
     "isBoss": false
   },
   {
-    "label": "バトル７",
+    "label": "バトル７ - 963",
     "value": 963,
     "hp": 15000,
     "isBoss": false
   },
   {
-    "label": "ゲペルニッチ艦",
+    "label": "ゲペルニッチ艦 - 964",
     "value": 964,
     "hp": 5500,
     "isBoss": false
@@ -4362,7 +4362,7 @@
     "isBoss": false
   },
   {
-    "label": "ジェミニオン",
+    "label": "ジェミニオン - 967",
     "value": 967,
     "hp": 7200,
     "isBoss": false
@@ -4374,25 +4374,25 @@
     "isBoss": false
   },
   {
-    "label": "ディアムド",
+    "label": "ディアムド - 969",
     "value": 969,
     "hp": 11600,
     "isBoss": false
   },
   {
-    "label": "サフィアーダ",
+    "label": "サフィアーダ - 970",
     "value": 970,
     "hp": 5900,
     "isBoss": false
   },
   {
-    "label": "エメラルダン",
+    "label": "エメラルダン - 971",
     "value": 971,
     "hp": 11600,
     "isBoss": false
   },
   {
-    "label": "カイト",
+    "label": "カイト - 972",
     "value": 972,
     "hp": 5900,
     "isBoss": false
@@ -4410,7 +4410,7 @@
     "isBoss": false
   },
   {
-    "label": "エヴァンゲリオン　Ｍａｒｋ.０９",
+    "label": "エヴァンゲリオン　Ｍａｒｋ.０９ - 975",
     "value": 975,
     "hp": 7500,
     "isBoss": false
@@ -4458,49 +4458,49 @@
     "isBoss": false
   },
   {
-    "label": "∞ジャスティスガンダム",
+    "label": "∞ジャスティスガンダム - 987",
     "value": 987,
     "hp": 7500,
     "isBoss": false
   },
   {
-    "label": "レジェンドガンダム",
+    "label": "レジェンドガンダム - 988",
     "value": 988,
     "hp": 7500,
     "isBoss": false
   },
   {
-    "label": "鉄人２８号",
+    "label": "鉄人２８号 - 989",
     "value": 989,
     "hp": 6500,
     "isBoss": false
   },
   {
-    "label": "バルゴラⅠ号機",
+    "label": "バルゴラⅠ号機 - 990",
     "value": 990,
     "hp": 6500,
     "isBoss": false
   },
   {
-    "label": "バルゴラⅡ号機",
+    "label": "バルゴラⅡ号機 - 991",
     "value": 991,
     "hp": 6500,
     "isBoss": false
   },
   {
-    "label": "エリファス",
+    "label": "エリファス - 992",
     "value": 992,
     "hp": 6500,
     "isBoss": false
   },
   {
-    "label": "パールネイル",
+    "label": "パールネイル - 993",
     "value": 993,
     "hp": 6500,
     "isBoss": false
   },
   {
-    "label": "ガデラーザ",
+    "label": "ガデラーザ - 996",
     "value": 996,
     "hp": 6500,
     "isBoss": false
@@ -4560,67 +4560,67 @@
     "isBoss": false
   },
   {
-    "label": "ガンダムＸ",
+    "label": "ガンダムＸ - 1013",
     "value": 1013,
     "hp": 6500,
     "isBoss": false
   },
   {
-    "label": "ゴールドスモー",
+    "label": "ゴールドスモー - 1014",
     "value": 1014,
     "hp": 6500,
     "isBoss": false
   },
   {
-    "label": "アカツキ",
+    "label": "アカツキ - 1015",
     "value": 1015,
     "hp": 6500,
     "isBoss": false
   },
   {
-    "label": "アークエンジェル",
+    "label": "アークエンジェル - 1016",
     "value": 1016,
     "hp": 6500,
     "isBoss": false
   },
   {
-    "label": "エターナル",
+    "label": "エターナル - 1017",
     "value": 1017,
     "hp": 6500,
     "isBoss": false
   },
   {
-    "label": "トリスタン・ディバイダー",
+    "label": "トリスタン・ディバイダー - 1018",
     "value": 1018,
     "hp": 6500,
     "isBoss": false
   },
   {
-    "label": "モルドレッド",
+    "label": "モルドレッド - 1019",
     "value": 1019,
     "hp": 6500,
     "isBoss": false
   },
   {
-    "label": "サザーランド・ジーク",
+    "label": "サザーランド・ジーク - 1020",
     "value": 1020,
     "hp": 6500,
     "isBoss": false
   },
   {
-    "label": "斬月",
+    "label": "斬月 - 1021",
     "value": 1021,
     "hp": 6500,
     "isBoss": false
   },
   {
-    "label": "カランドゥ",
+    "label": "カランドゥ - 1022",
     "value": 1022,
     "hp": 6500,
     "isBoss": false
   },
   {
-    "label": "ソワサンシス",
+    "label": "ソワサンシス - 1023",
     "value": 1023,
     "hp": 6500,
     "isBoss": false
@@ -4632,7 +4632,7 @@
     "isBoss": false
   },
   {
-    "label": "ツインテール級",
+    "label": "ツインテール級 - 1025",
     "value": 1025,
     "hp": 7800,
     "isBoss": false
@@ -4662,7 +4662,7 @@
     "isBoss": false
   },
   {
-    "label": "ガンダムＤＸ",
+    "label": "ガンダムＤＸ - 1030",
     "value": 1030,
     "hp": 6500,
     "isBoss": false
@@ -4740,7 +4740,7 @@
     "isBoss": false
   },
   {
-    "label": "メズー",
+    "label": "メズー - 1046",
     "value": 1046,
     "hp": 3500,
     "isBoss": false

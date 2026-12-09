@@ -21,7 +21,7 @@ agent_created: true
 
 1. **stage 编号 ≠ 话数。** `20xx` / `2015` 只是脚本资源编号，与「第 N 话」无对应关系。禁止把攻略话数直接换算成 entry ID。
 2. **关卡脚本里不写机体名。** `ENEMY_TBL` / `TOUROKU` 只存数字 `rid`，机体名在 `RPW_DATA.CPK` 的 `j-string` 里。禁止用「脚本里搜不到某机体名 = 没出场」下结论。
-3. **唯一权威 rid→名称映射 = `robot` 表。** `unitList.json` 只是它的**不完整副本**（793 / 1049 条，HP 按 u16 读导致 >65535 被截断），只能当 UI 下拉选项，不能当判定依据。
+3. **唯一权威 rid→名称映射 = `robot` 表。** 每条 `+8` 是基础名、`+0x0c` 是**正式名／形态名**（两个指针都 `+0x3C` 取 j-string）；全表 100 条两者不同（UC 的ユニコーン／デストロイモード、VF 的ファイター／バトロイドモード、装备规格、EVA 正式全称等），显示用名要取 `+0x0c`。`unitList.json` 只是它的**不完整副本**（793 / 1049 条，HP 按 u16 读导致 >65535 被截断，label 已按 `+0x0c` 正式名整理），只能当 UI 下拉选项，不能当判定依据。
 4. **加入判定只认两条路径**：`EventFunc_StageClear()` 里的 `SC_GIFT_EXEC_B(GIFT_xxx)`（GIFT 表 `kind=2`），或 `TOUROKU` 表里的 `op=0` 新規登録。`op=1` 出击引用、`op=2` 条件登记 / 合流、`op=16` 队伍定义、`SC_CONDITIONAL_PLAYER_ENTRY`（尤其出现在 `SC_DEBUG_CLEAR_ENTRY()` 调试函数内时）**都不算加入**。
    **`-1,-1,-1,-1,<rid>,<pid>` 不等于 `op=0`**：那 4 个 `-1` 是记录的 flag 条件位，`op` 在它们前面。用这个宽松模式全库扫描会把 `op=2` / `op=1` 的记录误报成加入。必须把 TOUROKU 表拆成 values 数组，窗口扫描时同时校验开头的操作码。
 5. **实测优先。** 结论与实机/用户实测冲突时，先怀疑推断链路（定位 → 映射 → 判定规则），不要坚持原结论或替实机找解释。
@@ -89,8 +89,8 @@ RPW_DATA.CPK（明文，无 EDAT）
   → CRILAYLA 解压 → <mt> 容器（569380 B）
   → 定位 chunk：indexOf('robot\0')，数据区 = nameAt + 16
   → robot 表 1049 × 96 B
-  → 每条 +8 是名称指针，绝对偏移 = ptr + 0x3C，读 Shift-JIS 到 \0
-  → 每条 +4 低字节是敌我 flag
+  → 每条 +8 = 基础名、+0x0c = 正式名/形态名，绝对偏移 = ptr + 0x3C，读 Shift-JIS 到 \0
+  → 每条 +4 低字节是敌我 flag、+0x59 是敌我判定 2（见铁律 6）
 ```
 
 `+0x3C` 基址已验证：`856/858 → シュロウガ`、`862 → シュロウガ・シン`、`1 → ザンボット３`。
@@ -144,7 +144,7 @@ ENEMY_TBL_04={1,4,78,"黒衣の狩人",2,54,30,17,0,true,142,857,0,0,1033,45,45,
 | `references/data-layout.md` | 二进制布局、chunk 表、UTF 表、Lua 表字段语义、已验证偏移 |
 | `references/case-study.md` | 本次「決戦、ラース・バビロン！」完整复盘：两次错误、修正链路、最终结论 |
 | `custom/z3 Tengoku/readSTGZ3OF2.SDAT.js` | 解密 / CPK / CRILAYLA / GIFT 解析参考实现 |
-| `custom/z3 Tengoku/readRpwData.js` | RPW_DATA 解压与 robot / boost-p 表定位；名称已从 `robot` 表 +8 指针 +0x3C 读取，并输出 `isOur`（判据见铁律 6）、`chipSlots`(+0x47)、`terrain`(+0x48..0x4b)、`enemyFlag`(+0x59)、`flag`(+0x04) |
+| `custom/z3 Tengoku/readRpwData.js` | RPW_DATA 解压与 robot / boost-p 表定位；`name` 取自 `unitList.json` 的 label（已按 `robot +0x0c` 正式名整理），并输出 `isOur`（判据见铁律 6）、`chipSlots`(+0x47)、`terrain`(+0x48..0x4b)、`enemyFlag`(+0x59)、`flag`(+0x04) |
 | `custom/z3 Tengoku/skills/z3-tengoku-reward/SKILL.md` | 姊妹 skill：GIFT 奖励读写与 CPK 回封 |
 
 运行解析脚本需要 `node --max-old-space-size=4096`（CPK 解压峰值接近 500 MB）。
