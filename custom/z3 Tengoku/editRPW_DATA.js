@@ -1,97 +1,51 @@
 'use strict';
 /**
- * 第3次超级机器人大战Z：天狱篇 —— RPW_DATA.CPK 保存脚本
+ * RPW_DATA.CPK 通用写入模块
  *
- * 由主进程 script:run 调用（config.json -> menu[强化零件].saveScript）。
+ * 职责：把「读 CPK → 定位内容区 → CRILAYLA 解压 → 业务改字节 → CRILAYLA 压缩
+ *       → 回填 CpkHeader / CpkItocH → 覆盖写盘」这一整条链路做成可复用能力。
+ * 本模块不含任何具体业务（零件 / 武器 / 机体 / 关卡脚本一律不管），
+ * 业务方只提供「拿到解压后的 <mt> 容器后怎么改」，其余全部由本模块负责。
  *
- * 执行流程：
- *   1. 读取 ctx.filePath（RPW_DATA.CPK 绝对路径，来自 store.filePaths.RPW_DATA）
- *   2. 解析 CPK 内的 CpkHeader / CpkItocH，定位 ID=0 文件的内容区
- *   3. 取出内容区的 CRILAYLA 压缩块并解压，得到 <mt> 容器（含 boost-p 零件表）
- *   4. 按 ctx.data.partData 把每个零件的 31 个参数字段写回对应的 84 字节记录
- *      （partData 由 readRpwData.js 的 compactPart 精简而来：值为 0 的字段被省略，
- *        写回时缺失字段一律写 0，与原值一致）
- *   5. 用内置的 CRILAYLA 压缩器把修改后的 <mt> 数据重新压缩
- *   6. 按 Align 对齐重新拼装内容区，回填 CpkItocH 的 FileSize / ExtractSize
- *      与 CpkHeader 的 ContentSize / EnabledPackedSize / EnabledDataSize
- *   7. 以压缩后的 CPK 覆盖写回原路径
+ * ------------------------------------------------------------------ *
+ * 用法（以后新增任何业务，照这个模板写薄脚本即可）：
  *
- * 返回：{ fileSrc, size }，与 readRpwData.js 的返回结构对齐。
+ *   const writeRpwData = require('./editRPW_DATA.js');
+ *
+ *   module.exports = function (ctx = {}) {
+ *     const filePath = ctx.filePath || ctx.data?.fileSrc;
+ *     return writeRpwData({
+ *       filePath,
+ *       label: 'editRPW_DATA_xxx',          // 仅用于日志前缀
+ *       mutate: (decoded, { findChunk }) => {
+ *         const chunk = findChunk(decoded, 'weapon');   // 数据区 = 名称偏移 +16
+ *         // ...直接对 decoded / chunk.data 做原地字节写入...
+ *         return '武器 2812 条';            // 可选：统计描述，写入日志与 result.info
+ *       }
+ *     });
+ *   };
+ *
+ * 约束：
+ *   - mutate 只能「原地改写」decoded，不能改变它的长度（CPK 的 ExtractSize 等
+ *     字段按 decoded.length 回填，扩缩容需另行设计）。
+ *   - mutate 抛错 → 直接中断，绝不写盘。
+ *   - 刻意不对外暴露 compressCrilayla / UTFTable 等底层件：所有业务必须走
+ *     writeRpwData 单一入口，避免各自拼装内容区踩「对齐填充」的坑。
+ *
+ * ------------------------------------------------------------------ *
+ * 已知坑（改动前务必看懂）：
+ *   1. 内容区不能在压缩块后补零对齐。CRILAYLA 解压端按 block 末尾
+ *      （block.length - 0x100 - 1）定位比特流起点，补零会让读取位置错位、
+ *      破坏整个解压。原文件本身也未填充到 ContentSize（实际内容区长度
+ *      == FileSize），故保持紧凑布局；ContentSize 只按 align 向上取整回填。
+ *   2. CpkItocH 的 FileSize / TotalDataSize 是常量列、不在行内，只能改
+ *      行内的 FileSize / ExtractSize，setField 会自动按 layout 找列。
+ *   3. chunk 名固定 8 字节，不足补 \0；恰好 8 字符时无 \0（如 'j-string'）。
+ *      数据区起点 = 名称偏移 +16，+12 处 u32 LE 是标称长度。
+ *
+ * 返回：{ fileSrc, size, info }，前两项与 readRpwData.js 的返回结构对齐。
  */
-
 const fs = require('node:fs');
-
-// 零件表布局常量（与 readRpwData.js 保持一致）
-const PART_RECORD_SIZE = 84;
-const PART_COUNT = 78;
-
-/* ------------------------------------------------------------------ */
-/* 零件字段写入表：与 readRpwData.js 的 readPartParams 字段一一对应     */
-/* [store 键, 类型, 记录内偏移]                                        */
-/* ------------------------------------------------------------------ */
-const PART_FIELDS = [
-	['damageRate', 'u16', 40],
-	['reserved', 'u16', 42],
-	['attack', 'u16', 44],
-	['willReq', 'u16', 46],
-	['hp', 'u16', 48],
-	['en', 'u16', 50],
-	['armor', 'u16', 52],
-	['price', 'u16', 54],
-	['category', 'u8', 56],
-	['move', 'u8', 57],
-	['mobility', 'u8', 58],
-	['accuracy', 'u8', 59],
-	['afterimageRate', 'u8', 60],
-	['hpRecover', 'u8', 61],
-	['enRecover', 'u8', 62],
-	['ammoRecover', 'u8', 63],
-	['moveType', 'u8', 64],
-	['terrainAdapt', 'u8', 65],
-	['barrier', 'u8', 66],
-	['specialAbility', 'u8', 67],
-	['crit', 'u8', 68],
-	['range', 'u8', 69],
-	['rangeApply', 'u8', 70],
-	['sizeIgnore', 'u8', 71],
-	['sortieWill', 'u8', 72],
-	['sortieSpFull', 'u8', 73],
-	['rewardRate', 'u8', 74],
-	['passive', 'u8', 75],
-	['itemEffect', 'u8', 76],
-	['spRecover', 'u8', 77],
-	['itemSpecial', 'u8', 78],
-	['procRate', 'u8', 79],
-	['effectGroup', 'u8', 80]
-];
-
-/**
- * 把一个零件的所有字段按偏移写回 84 字节记录。
- * 缺失字段（compactPart 精简掉的 0 值字段）一律写 0，与原值一致。
- * @param {Buffer} rec 84 字节记录（subarray 视图，写操作直接落到原 buffer）
- * @param {Record<string, any>} part 单个零件数据
- * @param {number} id 零件 ID（仅用于错误信息）
- */
-function writePartParams(rec, part, id) {
-	for (const [key, type, offset] of PART_FIELDS) {
-		const raw = part[key];
-		const value = raw === undefined || raw === null || raw === '' ? 0 : Number(raw);
-		if (!Number.isFinite(value) || !Number.isInteger(value)) {
-			throw new Error(`零件 ${id} 的 ${key} 不是整数：${raw}`);
-		}
-		if (type === 'u16') {
-			if (value < 0 || value > 0xffff) {
-				throw new Error(`零件 ${id} 的 ${key} 超出 u16 范围：${value}`);
-			}
-			rec.writeUInt16LE(value, offset);
-		} else {
-			if (value < 0 || value > 0xff) {
-				throw new Error(`零件 ${id} 的 ${key} 超出 u8 范围：${value}`);
-			}
-			rec.writeUInt8(value, offset);
-		}
-	}
-}
 
 /* ------------------------------------------------------------------ */
 /* CRILAYLA 解压（与 readRpwData.js 完全一致）                          */
@@ -413,22 +367,62 @@ function findAllUtfs(buf) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 主流程                                                              */
+/* 业务辅助：按 chunk 名定位 <mt> 容器内的数据区                       */
 /* ------------------------------------------------------------------ */
 
 /**
- * @param {{ filePath?: string, dataKey?: string, data?: any }} ctx 主进程注入的上下文
- *   ctx.filePath  RPW_DATA.CPK 的绝对路径（store.filePaths.RPW_DATA）
- *   ctx.data      表单完整数据（含 partData / partList / fileSrc 等）
+ * @param {Buffer} decoded 解压后的完整 <mt> 容器
+ * @param {string} name chunk 名（如 'boost-p' / 'robot' / 'weapon' / 'j-string'）
+ * @returns {{ nameAt: number, length: number, dataOffset: number, data: Buffer }}
+ *   nameAt     名称起始偏移
+ *   length     名称 +12 处的 u32 LE 标称长度
+ *   dataOffset 数据区起点 = nameAt + 16（所有 chunk 通用）
+ *   data       decoded 上长度不超过 length 的可写视图
  */
-module.exports = function (ctx = {}) {
-	const filePath = ctx.filePath || (ctx.data && ctx.data.fileSrc) || '';
-	if (!filePath) throw new Error('缺少 RPW_DATA.CPK 路径（ctx.filePath 为空），请重新加载 RPW_DATA.CPK');
-
-	const partData = ctx.data && ctx.data.partData;
-	if (!partData || typeof partData !== 'object') {
-		throw new Error('缺少 partData，表单数据格式异常');
+function findChunk(decoded, name) {
+	if (!Buffer.isBuffer(decoded)) throw new Error('findChunk：decoded 必须是 Buffer');
+	const nameBuf = Buffer.from(String(name), 'latin1');
+	// chunk 名固定 8 字节：不足补 \0；恰好 8 字符时无 \0。
+	// 短名额外备一个「名字 + \0」的短 key，兼容名字后并非全零的容器。
+	const keys = [];
+	if (nameBuf.length >= 8) {
+		keys.push(nameBuf.subarray(0, 8));
+	} else {
+		const padded = Buffer.alloc(8);
+		nameBuf.copy(padded);
+		keys.push(padded);
+		keys.push(Buffer.concat([nameBuf, Buffer.from([0])]));
 	}
+	let nameAt = -1;
+	for (const key of keys) {
+		nameAt = decoded.indexOf(key);
+		if (nameAt >= 0) break;
+	}
+	if (nameAt < 0) throw new Error(`找不到 chunk：${name}`);
+	if (nameAt + 16 > decoded.length) throw new Error(`chunk ${name} 头部越界`);
+	const length = decoded.readUInt32LE(nameAt + 12);
+	const dataOffset = nameAt + 16;
+	return { nameAt, length, dataOffset, data: decoded.subarray(dataOffset, dataOffset + length) };
+}
+
+/* ------------------------------------------------------------------ */
+/* 通用写入主流程                                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * @param {object} options
+ * @param {string} options.filePath RPW_DATA.CPK 绝对路径（必填）
+ * @param {(decoded: Buffer, tools: { findChunk: Function }) => any} options.mutate
+ *   业务改字节回调（必填）；返回值作为统计描述写入日志与 result.info
+ * @param {string} [options.label='editRPW_DATA'] 日志前缀
+ * @param {boolean} [options.verify=true] 写盘前做一次「压缩→解压」往返比对，
+ *   不一致直接抛错、绝不落盘（默认开启）
+ * @returns {{ fileSrc: string, size: number, info: any }}
+ */
+function writeRpwData(options = {}) {
+	const { filePath, mutate, label = 'editRPW_DATA', verify = true } = options;
+	if (!filePath) throw new Error('缺少 RPW_DATA.CPK 路径（filePath 为空），请重新加载 RPW_DATA.CPK');
+	if (typeof mutate !== 'function') throw new Error('缺少 mutate 回调，无法执行写入');
 
 	const raw = fs.readFileSync(filePath);
 	if (raw.toString('latin1', 0, 4) !== 'CPK ') {
@@ -458,61 +452,46 @@ module.exports = function (ctx = {}) {
 		throw new Error(`解压长度异常：解出 ${decoded.length}，表内 ${itocRow.ExtractSize}`);
 	}
 
-	// 3) 定位 boost-p 零件表并按 ID 建索引
-	const nameAt = decoded.indexOf('boost-p\0');
-	if (nameAt < 0) throw new Error('文件格式不符：找不到 boost-p 零件表');
-	const tableLen = decoded.readUInt32LE(nameAt + 12);
-	const tableStart = nameAt + 16;
-	if (tableLen < (PART_COUNT + 1) * PART_RECORD_SIZE) {
-		throw new Error('文件格式不符：boost-p 零件表长度异常');
-	}
-	const recordById = new Map();
-	for (let r = 1; r <= PART_COUNT; r++) {
-		const off = tableStart + r * PART_RECORD_SIZE;
-		const rec = decoded.subarray(off, off + PART_RECORD_SIZE);
-		const id = rec.readUInt32LE(36);
-		if (id < 1 || id > PART_COUNT) continue;
-		recordById.set(id, rec);
+	// 3) 交给业务方原地修改解压后的数据；抛错即中断，不会写盘
+	const info = mutate(decoded, { findChunk });
+	if (!Buffer.isBuffer(decoded) || decoded.length !== itocRow.ExtractSize) {
+		throw new Error('mutate 不能改变 decoded 的长度，已中止写盘');
 	}
 
-	// 4) 把 partData 中每个零件的字段写回记录
-	let updated = 0;
-	for (const [idStr, part] of Object.entries(partData)) {
-		const id = Number(idStr);
-		if (!Number.isInteger(id) || id < 1 || id > PART_COUNT) continue;
-		const rec = recordById.get(id);
-		if (!rec) continue;
-		writePartParams(rec, part, id);
-		updated++;
-	}
-	if (!updated) throw new Error('没有任何零件被写回，partData 可能为空');
-
-	// 5) 重新 CRILAYLA 压缩
+	// 4) 重新 CRILAYLA 压缩 + 写盘前往返自检
 	const compressed = compressCrilayla(decoded);
+	if (verify) {
+		const roundtrip = decompressCrilayla(compressed);
+		if (!roundtrip.equals(decoded)) {
+			throw new Error('CRILAYLA 往返自检失败，已中止写盘（原文件未被修改）');
+		}
+	}
 
-	// 6) 拼装新内容区：直接使用压缩块，不追加对齐填充
-	//    CRILAYLA 解压端按 block 末尾（block.length - 0x100 - 1）定位比特流起点，
-	//    若在压缩块后补零对齐，会让读取位置错位、破坏整个解压（游戏与本工具均受影响）。
-	//    原文件本身也未填充到 ContentSize（实际内容区长度 == FileSize），故保持紧凑布局。
+	// 5) 拼装新内容区：直接使用压缩块，不追加对齐填充（见文件头「已知坑 1」）
 	const newFileSize = compressed.length;
 	const newContentSize = Math.ceil(newFileSize / align) * align; // 仅用于 CpkHeader.ContentSize，与原文件一致
 	const content = compressed;
 
-	// 7) 回填 CpkItocH 与 CpkHeader（FileSize / TotalDataSize 是常量列，不在行内，跳过）
+	// 6) 回填 CpkItocH 与 CpkHeader（FileSize / TotalDataSize 是常量列，不在行内，跳过）
 	itocH.setField(0, 'FileSize', newFileSize);
 	itocH.setField(0, 'ExtractSize', decoded.length);
 	header.setField(0, 'ContentSize', newContentSize);
 	header.setField(0, 'EnabledPackedSize', decoded.length);
 	header.setField(0, 'EnabledDataSize', newFileSize);
 
-	// 8) 覆盖写回原文件
+	// 7) 覆盖写回原文件
 	const packed = Buffer.concat([raw.subarray(0, contentOffset), content]);
 	fs.writeFileSync(filePath, packed);
 
+	const infoText = typeof info === 'string' && info ? `${info}，` : '';
 	console.log(
-		`[editRPW_DATA] ${filePath} 已写回：零件 ${updated} 个，` +
+		`[${label}] ${filePath} 已写回：${infoText}` +
 			`压缩块 ${itocRow.FileSize} → ${newFileSize} 字节，` +
 			`文件 ${raw.length} → ${packed.length} 字节`
 	);
-	return { fileSrc: filePath, size: packed.length };
-};
+	return { fileSrc: filePath, size: packed.length, info };
+}
+
+module.exports = writeRpwData;
+// 业务方在 mutate 之外也可能要定位 chunk，单独挂一个纯函数属性即可。
+module.exports.findChunk = findChunk;
