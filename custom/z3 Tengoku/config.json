@@ -266,6 +266,7 @@
 							"label": "选择机体",
 							"name": "targetUnit",
 							"type": "select",
+							"subText": { "key": "hp", "title": "HP:" },
 							"optionFilterFn": "unitListFilter"
 						}
 					]

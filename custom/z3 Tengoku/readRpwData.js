@@ -13,7 +13,8 @@
  *
  * 返回数据（由 App.vue 写入 store）：{ fileSrc, size, partList, partData, unitList, unitData }
  *   partData 以零件 ID 为键：partData["12"].hp 等。
- *   unitData 以机体 ID 为键：unitData["271"].hp / workId / flag 等。
+ *   unitData 以机体 ID 为键：unitData["271"].hp / workId / flag / isOur 等。
+ *   unitList / unitData 都带 isOur（来自 robot +0x04 的 0x10 位），供 onlyOurUnit 下拉过滤使用。
  *
  * 注意：ctx.filePath 可能来自界面手动输入，斜杠方向不确定，统一用 path.normalize 归一。
  */
@@ -233,12 +234,17 @@ function locateRobotTable(data) {
  *   +0x49  强化芯片数（u8，值域 0-4）
  *   +0x58  作品 ID（u8，机体换乘归属判定的唯一数据字段）
  *   +0x59  敌我标志 2（u8）
+ *
+ * isOur = (+0x04 & 0x10) !== 0：0x10 我方识别，0x18（我方＋第三方，如真ゲッタードラゴン）同样算我方。
+ * 实机验证：只有 0x10 位的机体能真正入库；0x00/0x04/0x08 只出现在编成界面，改造/PP 无法保存。
  */
 function readRobotParams(rec, unit) {
+	const flag = rec[0x04];
 	return {
 		id: unit.value,
 		name: unit.label,
 		isBoss: !!unit.isBoss,
+		isOur: (flag & 0x10) !== 0,
 		hp: rec.readUInt16LE(0x1c),
 		en: rec.readUInt16LE(0x20),
 		enMax: rec.readUInt16LE(0x22),
@@ -248,7 +254,7 @@ function readRobotParams(rec, unit) {
 		move: rec[0x44],
 		terrain: [rec[0x45], rec[0x46], rec[0x47], rec[0x48]],
 		chipSlots: rec[0x49],
-		flag: rec[0x04],
+		flag,
 		workId: rec[0x58],
 		enemyFlag: rec[0x59]
 	};
@@ -317,6 +323,12 @@ function loadFile(ctx) {
 	const partData = Object.fromEntries(parts.map((part) => [String(part.id), part]));
 	// 解析 robot 机体表，以 unitList.value 为 key 建索引，便于表单 targetUnit 直接取值
 	const unitData = parseRobots(decoded, unitList);
+	// unitListFilter 依赖 li.isOur 做「只看我方」过滤：unitList.json 是静态表、不含该字段，
+	// 这里用 robot 表的敌我位回填到内存对象（不改磁盘上的 unitList.json）。
+	for (const li of unitList) {
+		const u = unitData[String(li.value)];
+		li.isOur = u ? u.isOur : false;
+	}
 	return {
 		fileSrc: ctx.fileSrc,
 		size: buffer.length,

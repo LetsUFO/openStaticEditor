@@ -393,8 +393,13 @@ defineExpose({ getFormData });
 									:class="item.optionBeforeTag?.colorClass"
 									>{{ item.optionBeforeTag?.text }}</span
 								>
-								{{ li.label }}</Select.Option
-							>
+								{{ li.label }}
+								<div v-if="item.subText?.key" class="text-fcLv1">
+									{{
+										`${item.subText?.title ? item.subText.title + ' ' : ''}${li[item.subText.key]}`
+									}}
+								</div>
+							</Select.Option>
 						</Select>
 						<div v-else-if="item.type == 'templateSelect'">
 							<Select
