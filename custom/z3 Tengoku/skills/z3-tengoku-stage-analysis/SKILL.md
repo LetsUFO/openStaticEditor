@@ -25,7 +25,7 @@ agent_created: true
 4. **加入判定只认两条路径**：`EventFunc_StageClear()` 里的 `SC_GIFT_EXEC_B(GIFT_xxx)`（GIFT 表 `kind=2`），或 `TOUROKU` 表里的 `op=0` 新規登録。`op=1` 出击引用、`op=2` 条件登记 / 合流、`op=16` 队伍定义、`SC_CONDITIONAL_PLAYER_ENTRY`（尤其出现在 `SC_DEBUG_CLEAR_ENTRY()` 调试函数内时）**都不算加入**。
    **`-1,-1,-1,-1,<rid>,<pid>` 不等于 `op=0`**：那 4 个 `-1` 是记录的 flag 条件位，`op` 在它们前面。用这个宽松模式全库扫描会把 `op=2` / `op=1` 的记录误报成加入。必须把 TOUROKU 表拆成 values 数组，窗口扫描时同时校验开头的操作码。
 5. **实测优先。** 结论与实机/用户实测冲突时，先怀疑推断链路（定位 → 映射 → 判定规则），不要坚持原结论或替实机找解释。
-6. **只有 `flag=0x10` 的机体变体能真正入库。** `0x00` / `0x04` / `0x08` 变体只在编成界面出现，无法保存改造 / PP，每关重置 1 级（Azrael 2026-11-30 实机验证）。
+6. **我方判据 = `(+0x59 === 0) && !(+0x04 & 0x04)`，不是 `flag & 0x10`。** `0x10` 位只是该判据的子集：全表 125 条 `flag=0x00` 但 `+0x59=0` 的机体（含 844 / 847 アスクレプス 我方版）同样能入库；`+0x59=1` 才是敌方配置（845 / 846 / 916 等）。例外 579 Ｍ６ブッシュネル、784 エイクロス 虽 `flag=0x04` 但 `+0x59=0`，须显式排除。满足新判据的机体能保存改造 / PP，其余只在编成界面出现、每关重置 1 级（Azrael 2026-11-30 实机验证）。
 
 ---
 
@@ -128,10 +128,10 @@ ENEMY_TBL_04={1,4,78,"黒衣の狩人",2,54,30,17,0,true,142,857,0,0,1033,45,45,
 | 问题 | 判据 | 陷阱 |
 |---|---|---|
 | 这机体出场了吗 | `ENEMY_TBL` / `TOUROKU` 里的 rid + `SCRAMBLE` 投放 | 脚本无机体名字符串 |
-| 敌方还是我方 | robot `+4`：`0x10` 我方 / `0x04` 敌方 / `0x08` 第三方 / `0x02` 主角机 / `0x00` 无标记 Guest | 同名变体 flag 不同 |
+| 敌方还是我方 | robot `+0x59===0 && !(+0x04 & 0x04)`；`+0x04` 位域：`0x10` 我方识别 / `0x04` 敌方 / `0x08` 第三方 / `0x02` 主角机 | `flag & 0x10` 漏掉 125 条 `0x00` 我方机；579/784 是例外 |
 | 过关加入了吗 | StageClear `SC_GIFT_EXEC_B` 或 `TOUROKU op=0` | `SC_PLAYER_ENTRY(TOUROKU_001)` 常是战后编成回写，不是奖励 |
 | `-1,-1,-1,-1,<rid>,<pid>` 算加入吗 | 回看该记录开头的 `op` | 只是 flag 条件位全 -1；`op=2`（602）/`op=1`（680）都不算 |
-| 加入后能用吗 | robot flag 必须 `0x10` | `0x00`/`0x04`/`0x08` 只在编成出现，每关重置 1 级 |
+| 加入后能用吗 | robot `+0x59===0 && !(+0x04 & 0x04)` | 只看 `0x10` 会漏 844/847 这类我方版；不满足的只在编成出现，每关重置 1 级 |
 | 是哪一话 | entry 0 标题索引（最直接）+ `OPERATE_TBL` 文本 + `Csz3_*` 文件头 | 20xx 是资源编号，不是话数 |
 
 ---
@@ -144,7 +144,7 @@ ENEMY_TBL_04={1,4,78,"黒衣の狩人",2,54,30,17,0,true,142,857,0,0,1033,45,45,
 | `references/data-layout.md` | 二进制布局、chunk 表、UTF 表、Lua 表字段语义、已验证偏移 |
 | `references/case-study.md` | 本次「決戦、ラース・バビロン！」完整复盘：两次错误、修正链路、最终结论 |
 | `custom/z3 Tengoku/readSTGZ3OF2.SDAT.js` | 解密 / CPK / CRILAYLA / GIFT 解析参考实现 |
-| `custom/z3 Tengoku/readRpwData.js` | RPW_DATA 解压与 robot / boost-p 表定位（名称仍取自 unitList.json，勿作权威映射） |
+| `custom/z3 Tengoku/readRpwData.js` | RPW_DATA 解压与 robot / boost-p 表定位；名称已从 `robot` 表 +8 指针 +0x3C 读取，并输出 `isOur`（判据见铁律 6）、`chipSlots`(+0x47)、`terrain`(+0x48..0x4b)、`enemyFlag`(+0x59)、`flag`(+0x04) |
 | `custom/z3 Tengoku/skills/z3-tengoku-reward/SKILL.md` | 姊妹 skill：GIFT 奖励读写与 CPK 回封 |
 
 运行解析脚本需要 `node --max-old-space-size=4096`（CPK 解压峰值接近 500 MB）。

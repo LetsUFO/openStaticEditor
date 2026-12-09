@@ -442,20 +442,24 @@ function readRobots(mt) {
     const o = chunk.start + i * ROBOT_RECORD_SIZE;
     if (o + ROBOT_RECORD_SIZE > mt.length) break;
     const ptr = mt.readUInt32LE(o + 8);
-    out.push({ id: i, name: readCstr(mt, ptr + NAME_BASE), flag: mt[o + 4], ptr });
+    out.push({ id: i, name: readCstr(mt, ptr + NAME_BASE), flag: mt[o + 4], enemyFlag: mt[o + 0x59], ptr });
   }
   return out;
 }
 
+/** 我方入库判据：+0x59===0 且 +0x04 不含敌方位 0x04。flag & 0x10 只是子集，会漏 125 条 0x00 我方机。 */
+const isOurUnit = (r) => !!r && r.enemyFlag === 0 && !(r.flag & 0x04);
+
 const FLAG_BITS = [
-  [0x10, '我方'],
+  [0x10, '我方识别'],
   [0x04, '敌方'],
   [0x08, '第三方'],
   [0x02, '主角机']
 ];
-function flagLabel(flag) {
+function flagLabel(r) {
+  const flag = r.flag;
   const parts = FLAG_BITS.filter(([b]) => flag & b).map(([, n]) => n);
-  return `0x${flag.toString(16).padStart(2, '0')}${parts.length ? ' (' + parts.join('+') + ')' : ' (无标记/Guest)'}`;
+  return `0x${flag.toString(16).padStart(2, '0')}${parts.length ? ' (' + parts.join('+') + ')' : ' (无标记)'} +0x59=${r.enemyFlag} [${isOurUnit(r) ? '我方·可入库' : '非我方'}]`;
 }
 
 // ---------------------------------------------------------------- Lua 文本解析
@@ -652,7 +656,7 @@ function cmdTitle(data, keyword) {
 function summarize(data, robots) {
   H(`全库摘要`);
   console.log(`关卡条目：解压成功 ${data.ok} / ${data.total}（失败 ${data.failed}）`);
-  console.log(`robot 表：${robots.length} 条，其中带 0x10 我方位 ${robots.filter((r) => r.flag & 0x10).length} 条`);
+  console.log(`robot 表：${robots.length} 条，其中我方（+0x59=0 且 +0x04 无敌方位）${robots.filter(isOurUnit).length} 条；带 0x10 位 ${robots.filter((r) => r.flag & 0x10).length} 条`);
   const withGift = Object.entries(data.entries)
     .filter(([, t]) => t.includes('SC_GIFT_EXEC'))
     .map(([id]) => Number(id));
@@ -680,8 +684,8 @@ function cmdUnit(data, robots, name) {
     console.log('robot 表中无匹配名称。');
     return;
   }
-  console.log('robot 表变体（注意只有 0x10 位变体能真正入库）：');
-  for (const r of matched) console.log(`  rid ${String(r.id).padStart(4)}  ${r.name.padEnd(20)}  ${flagLabel(r.flag)}`);
+  console.log('robot 表变体（[我方·可入库] 按 +0x59===0 && !(+0x04 & 0x04) 判定，非只看 0x10）：');
+  for (const r of matched) console.log(`  rid ${String(r.id).padStart(4)}  ${r.name.padEnd(20)}  ${flagLabel(r)}`);
 
   const ids = new Set(matched.map((r) => r.id));
   H(`全库 TOUROKU 新規登録（op=0）命中`);
@@ -740,7 +744,7 @@ function cmdStage(data, robots, id, unitName, explicit) {
     if (seen.has(key)) continue;
     seen.add(key);
     const r = roster.get(u.rid);
-    const flag = r ? flagLabel(r.flag) : '?';
+    const flag = r ? flagLabel(r) : '?';
     console.log(`  ${u.table.padEnd(14)} 「${u.label}」  rid=${String(u.rid).padStart(4)}  ${(r?.name || '?').padEnd(18)}  ${flag}  pid=${u.pid ?? '?'}`);
   }
 

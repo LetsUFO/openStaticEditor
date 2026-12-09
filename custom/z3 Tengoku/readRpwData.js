@@ -219,7 +219,7 @@ function locateRobotTable(data) {
  * 读取一条 robot 机体记录的字段。
  * 偏移通过多台机体交叉验证（unitList HP 与 robot 表 +0x1c 完全匹配 793/793，
  * 独角兽机体代码 +0x32=97 匹配 giftMap）：
- *   +0x04  敌我标志（u8，取值 0x00/0x04/0x08/0x10 位掩码）
+ *   +0x04  敌我判定位（u8，位掩码：04=敌方识别 / 08=第三方 / 10=我方识别 / 02=主角机）
  *   +0x1c  HP（u16LE）
  *   +0x20  EN 当前值（u16LE）
  *   +0x22  EN 最大值（u16LE，同机体不同形态完全相同，值域 250-350）
@@ -227,24 +227,32 @@ function locateRobotTable(data) {
  *   +0x28  装甲（u16LE，值域 1100-1900，スコープドッグ=1100，ザンボット3=1750）
  *   +0x32  机体代码（u16LE，独角兽=97）
  *   +0x44  移动力（u8，值域 5-8）
- *   +0x45  地形适应 1（u8，值域 0-4；0=不可，1=C，2=B，3=A，4=S）
- *   +0x46  地形适应 2（u8，值域 0-4）
- *   +0x47  地形适应 3（u8，值域 0-4）
- *   +0x48  地形适应 4（u8，值域 0-4；スコープドッグ workId=5 取值 [01,00,03,04] 完全符合陸1海0空3宇4）
- *   +0x49  强化芯片数（u8，值域 0-4）
+ *   +0x45  体积（u8，值域 1-5）
+ *   +0x46  ？（u8，值域 0-3）
+ *   +0x47  强化芯片数（u8，全表 1:8 / 2:968 / 3:73，多数为 2）
+ *   +0x48  地形适应 1（u8，0-4；按空/陆/海/宇排列，0=S，1=A，2=B，3=C，4=D）
+ *   +0x49  地形适应 2（u8，0-4）
+ *   +0x4a  地形适应 3（u8，0-4）
+ *   +0x4b  地形适应 4（u8，0-4）
  *   +0x58  作品 ID（u8，机体换乘归属判定的唯一数据字段）
- *   +0x59  敌我标志 2（u8）
+ *   +0x59  敌我判定 2（u8，0=我方可入库配置 / 1=敌方配置，全表 540:509）
  *
- * isOur = (+0x04 & 0x10) !== 0：0x10 我方识别，0x18（我方＋第三方，如真ゲッタードラゴン）同样算我方。
- * 实机验证：只有 0x10 位的机体能真正入库；0x00/0x04/0x08 只出现在编成界面，改造/PP 无法保存。
+ * isOur 判据（2026-12-09 修正）：(+0x59 === 0) && !(+0x04 & 0x04)
+ *   - 只看 +0x04 & 0x10 会漏掉 flag=0x00 但 +0x59=0 的我方配置机体：全表 125 条，
+ *     例：アスクレプス 844 / 847（我方版，HP6600）vs 845 / 846（敌版，+0x59=1）。
+ *   - 排除 +0x04 的 0x04 位：579 Ｍ６ブッシュネル、784 エイクロス 两条敌方识别机体 +
+ *     0x59=0 的例外，不能算我方。
+ *   - +0x10 / 0x11 / 0x12 / 0x18 的我方条目 +0x59 全为 0，故新判据完整覆盖旧判据。
+ * 实机验证：只有我方配置的机体能真正入库；敌方配置只在编成界面出现，改造/PP 无法保存。
  */
 function readRobotParams(rec, unit) {
 	const flag = rec[0x04];
+	const enemyFlag = rec[0x59];
 	return {
 		id: unit.value,
 		name: unit.label,
 		isBoss: !!unit.isBoss,
-		isOur: (flag & 0x10) !== 0,
+		isOur: enemyFlag === 0 && !(flag & 0x04),
 		hp: rec.readUInt16LE(0x1c),
 		en: rec.readUInt16LE(0x20),
 		enMax: rec.readUInt16LE(0x22),
@@ -252,11 +260,11 @@ function readRobotParams(rec, unit) {
 		armor: rec.readUInt16LE(0x28),
 		code: rec.readUInt16LE(0x32),
 		move: rec[0x44],
-		terrain: [rec[0x45], rec[0x46], rec[0x47], rec[0x48]],
-		chipSlots: rec[0x49],
+		terrain: [rec[0x48], rec[0x49], rec[0x4a], rec[0x4b]],
+		chipSlots: rec[0x47],
 		flag,
 		workId: rec[0x58],
-		enemyFlag: rec[0x59]
+		enemyFlag
 	};
 }
 
