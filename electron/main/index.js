@@ -288,9 +288,11 @@ function sanitizeSnapshot(value, seen = new WeakSet()) {
  *     // return 解析后的数据（同步或 Promise 均可）
  *   }
  * 若脚本直接导出数据（非函数），则原样返回。
- * 读取成功后，在读取脚本同级目录保存 _${fileKey}_original.json 快照。
+ * 原始数据快照由渲染层传入的 originalDataKeyList（config.json -> loadFiles[fileKey]）决定：
+ * 任意子项目配了就生效，脚本无需改动；未配 / 空数组 → 不生成文件；
+ * 配了 → 只把列表点名的字段写到 _${fileKey}_original.json，并把列表挂回 data 供 store 判定。
  */
-ipcMain.handle('file:read', async (_event, { fileSrc, readScript, fileName, fileKey } = {}) => {
+ipcMain.handle('file:read', async (_event, { fileSrc, readScript, fileName, fileKey, originalDataKeyList } = {}) => {
 	if (!readScript) throw new Error('未配置 readScript，无法加载读取脚本');
 
 	const { customDir, script } = loadScriptModule(readScript);
@@ -302,8 +304,16 @@ ipcMain.handle('file:read', async (_event, { fileSrc, readScript, fileName, file
 		filePath,
 		...createScriptEnv(customDir, systemPaths())
 	});
-	const snapshotPath = join(customDir, `_${fileKey}_original.json`);
-	writeFileSync(snapshotPath, `${JSON.stringify(sanitizeSnapshot(data), null, 2)}\n`, 'utf8');
+
+	// 原始数据 json：字段列表来自 config.json（渲染层传入），任意子项目通用、字段名不写死。
+	// 挂回 data 让 store 原有的 useOriginal 判定生效；未配 / 空数组 → 不生成。
+	if (data && Array.isArray(originalDataKeyList) && originalDataKeyList.length) {
+		data.originalDataKeyList = originalDataKeyList;
+		const snapshot = {};
+		for (const key of originalDataKeyList) snapshot[key] = data[key];
+		const snapshotPath = join(customDir, `_${fileKey}_original.json`);
+		writeFileSync(snapshotPath, `${JSON.stringify(sanitizeSnapshot(snapshot), null, 2)}\n`, 'utf8');
+	}
 	return data;
 });
 

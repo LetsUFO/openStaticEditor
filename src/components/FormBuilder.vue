@@ -359,7 +359,7 @@ defineExpose({ getFormData });
 							/>{{ item.label }}
 						</template>
 						<Popover>
-							<template #content>
+							<template v-if="source.originalDataKeyList" #content>
 								<div class="flex">
 									<Button>使用初始值</Button>
 								</div>
