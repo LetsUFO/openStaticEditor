@@ -4,7 +4,7 @@ import { get, set } from 'lodash';
 import { useConfigStore } from '@renderer/stores/config';
 import { cleanScriptError } from '@renderer/lib/lib';
 
-import { Form, Input, InputNumber, Select, Switch, message } from 'ant-design-vue';
+import { Form, Input, InputNumber, Select, Switch, message, Popover, Button } from 'ant-design-vue';
 import { AppstoreAddOutlined } from '@ant-design/icons-vue';
 
 interface Props {
@@ -358,51 +358,26 @@ defineExpose({ getFormData });
 								:style="{ fontSize: '1rem' }"
 							/>{{ item.label }}
 						</template>
-						<InputNumber
-							v-if="item.type == 'number'"
-							:value="read(item)"
-							:min="item.min"
-							:max="item.max"
-							:step="item.step"
-							:precision="item.precision || 0"
-							:disabled="item.disabled"
-							class="w-full!"
-							@update:value="(v) => write(item, v)"
-							@blur="() => onNumberBlur(item)"
-						></InputNumber>
-						<Select
-							v-else-if="item.type == 'select'"
-							:value="read(item)"
-							:disabled="item.disabled"
-							:placeholder="item.placeholder || '请选择'"
-							:show-search="true"
-							:option-filter-prop="'label'"
-							:allowClear="true"
-							class="w-full!"
-							@update:value="(v) => write(item, v)"
-						>
-							<Select.Option
-								v-for="li in optionsOf(item)"
-								:key="li.value"
-								:value="li.value"
-								:label="li.label"
-								:title="li.label"
-							>
-								<span
-									v-if="optionTag(li, item)"
-									:class="item.optionBeforeTag?.colorClass"
-									>{{ item.optionBeforeTag?.text }}</span
-								>
-								{{ li.label }}
-								<div v-if="item.subText?.key" class="text-fcLv1">
-									{{
-										`${item.subText?.title ? item.subText.title + ' ' : ''}${li[item.subText.key]}`
-									}}
+						<Popover>
+							<template #content>
+								<div class="flex">
+									<Button>使用初始值</Button>
 								</div>
-							</Select.Option>
-						</Select>
-						<div v-else-if="item.type == 'templateSelect'">
+							</template>
+							<InputNumber
+								v-if="item.type == 'number'"
+								:value="read(item)"
+								:min="item.min"
+								:max="item.max"
+								:step="item.step"
+								:precision="item.precision || 0"
+								:disabled="item.disabled"
+								class="w-full!"
+								@update:value="(v) => write(item, v)"
+								@blur="() => onNumberBlur(item)"
+							></InputNumber>
 							<Select
+								v-else-if="item.type == 'select'"
 								:value="read(item)"
 								:disabled="item.disabled"
 								:placeholder="item.placeholder || '请选择'"
@@ -410,7 +385,7 @@ defineExpose({ getFormData });
 								:option-filter-prop="'label'"
 								:allowClear="true"
 								class="w-full!"
-								@update:value="(v) => onTemplateChange(item, v)"
+								@update:value="(v) => write(item, v)"
 							>
 								<Select.Option
 									v-for="li in optionsOf(item)"
@@ -425,44 +400,78 @@ defineExpose({ getFormData });
 										>{{ item.optionBeforeTag?.text }}</span
 									>
 									{{ li.label }}
+									<div v-if="item.subText?.key" class="text-fcLv1">
+										{{
+											`${item.subText?.title ? item.subText.title + ' ' : ''}${li[item.subText.key]}`
+										}}
+									</div>
 								</Select.Option>
 							</Select>
-							<ul class="flex pr-2 gap-1">
-								<li
-									v-for="vf in templateValueFields(item)"
-									:key="vf.key"
-									v-show="vf.show != false"
-									class="flex-1"
+							<div v-else-if="item.type == 'templateSelect'">
+								<Select
+									:value="read(item)"
+									:disabled="item.disabled"
+									:placeholder="item.placeholder || '请选择'"
+									:show-search="true"
+									:option-filter-prop="'label'"
+									:allowClear="true"
+									class="w-full!"
+									@update:value="(v) => onTemplateChange(item, v)"
 								>
-									<div class="text-fcLv1 mt-2 mb-1">{{ vf.label }}</div>
-									<InputNumber
-										:value="templateValue(item, vf)"
-										:min="vf.min"
-										:max="vf.max"
-										:step="vf.step"
-										:precision="vf.precision"
-										class="w-full!"
-										@update:value="(v) => writeTemplateValue(item, vf, v)"
-									></InputNumber>
-								</li>
-							</ul>
-						</div>
-						<Switch
-							v-else-if="item.type == 'switch'"
-							:checked="!!read(item)"
-							:disabled="item.disabled"
-							@change="(v) => onSwitchChange(item, !!v)"
-						></Switch>
-						<Input
-							v-else-if="item.type == 'input'"
-							:value="read(item)"
-							:disabled="item.disabled"
-							:placeholder="item.placeholder || ''"
-							class="w-full!"
-							@update:value="(v) => write(item, v)"
-						></Input>
-						<template v-else-if="item.type == 'enumText'">{{ read(item) }}</template>
-						<template v-else>{{ read(item) }}</template>
+									<Select.Option
+										v-for="li in optionsOf(item)"
+										:key="li.value"
+										:value="li.value"
+										:label="li.label"
+										:title="li.label"
+									>
+										<span
+											v-if="optionTag(li, item)"
+											:class="item.optionBeforeTag?.colorClass"
+											>{{ item.optionBeforeTag?.text }}</span
+										>
+										{{ li.label }}
+									</Select.Option>
+								</Select>
+								<ul class="flex pr-2 gap-1">
+									<li
+										v-for="vf in templateValueFields(item)"
+										:key="vf.key"
+										v-show="vf.show != false"
+										class="flex-1"
+									>
+										<div class="text-fcLv1 mt-2 mb-1">{{ vf.label }}</div>
+										<InputNumber
+											:value="templateValue(item, vf)"
+											:min="vf.min"
+											:max="vf.max"
+											:step="vf.step"
+											:precision="vf.precision"
+											class="w-full!"
+											@update:value="(v) => writeTemplateValue(item, vf, v)"
+										></InputNumber>
+									</li>
+								</ul>
+							</div>
+							<Switch
+								v-else-if="item.type == 'switch'"
+								:checked="!!read(item)"
+								:disabled="item.disabled"
+								@change="(v) => onSwitchChange(item, !!v)"
+							></Switch>
+							<Input
+								v-else-if="item.type == 'input'"
+								:value="read(item)"
+								:disabled="item.disabled"
+								:placeholder="item.placeholder || ''"
+								class="w-full!"
+								@update:value="(v) => write(item, v)"
+							></Input>
+							<template v-else-if="item.type == 'enumText'">{{
+								read(item)
+							}}</template>
+							<template v-else>{{ read(item) }}</template>
+						</Popover>
 					</Form.Item>
 				</div>
 			</div>

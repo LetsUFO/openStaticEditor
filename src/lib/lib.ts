@@ -105,7 +105,8 @@ export interface Api {
 		fileSrc: string,
 		readScript: string,
 		fileName: string | undefined,
-		fileKey: string
+		fileKey: string,
+		originalDataKeyList?: string[]
 	) => Promise<any>;
 	runScript: (payload: {
 		scriptSrc: string;
