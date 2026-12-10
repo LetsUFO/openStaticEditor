@@ -83,6 +83,9 @@ export const useConfigStore = defineStore('config', () => {
 			if (!fileData.value[fileKey]) {
 				fileData.value[fileKey] = {};
 			}
+			if (data?.originalDataKeyList?.length) {
+				data.useOriginal = true; //标识此数据使用了原始数据功能
+			}
 			Object.assign(fileData.value[fileKey], data);
 			//处理functionTextList，这是允许自建的方法库
 			if (Array.isArray(data?.functionTextList)) {
@@ -95,7 +98,7 @@ export const useConfigStore = defineStore('config', () => {
 			if (isObject(data?.inputGroupMap)) {
 			}
 			dataVersion.value++;
-			console.log(fileData.value);
+			console.log(fileData.value[fileKey]);
 			resolve();
 		});
 	}

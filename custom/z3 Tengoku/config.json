@@ -17,7 +17,8 @@
 			"fileSrc": "",
 			"filePath": "",
 			"useFolderSelect": true,
-			"readScript": "readRpwData.js"
+			"readScript": "readRpwData.js",
+			"originalDataKeyList": ["partData", "unitData"]
 		},
 		"stage": {
 			"beforeScript": "",
