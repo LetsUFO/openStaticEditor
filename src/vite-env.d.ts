@@ -39,6 +39,11 @@ interface AppMenuFormField {
 		text?: string;
 		colorClass?: string;
 	};
+	/** 选项下方的副文本：展示选项数据里 key 字段的值，title 作为前缀（如 "HP:"） */
+	subText?: {
+		key: string;
+		title?: string;
+	};
 	/** 选项过滤函数名（最高优先级）：store 里注入的同名函数，签名 (formData, optionUseData) => options */
 	optionFilterFn?: string;
 	/**

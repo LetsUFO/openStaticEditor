@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, net, protocol, screen } from 'electron';
 import { join, isAbsolute, delimiter, dirname } from 'node:path';
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import Module from 'node:module';
 import { electronApp, optimizer, is } from '@electron-toolkit/utils';
@@ -256,6 +256,26 @@ function loadScriptModule(scriptSrc) {
 }
 
 /**
+ * 把读取脚本返回的数据裁剪成可持久化的快照：
+ * 剥离 Buffer / TypedArray / ArrayBuffer 等二进制工作字段（如 stage 的 _plain），
+ * 它们只是给保存脚本写回存档用的，体积可达数十 MB，不属于 store 数据。
+ */
+function sanitizeSnapshot(value, seen = new WeakSet()) {
+	if (value === null || typeof value !== 'object') return value;
+	if (Buffer.isBuffer(value)) return { __binary: true, length: value.length };
+	if (value instanceof ArrayBuffer) return { __binary: true, length: value.byteLength };
+	if (ArrayBuffer.isView(value)) {
+		return { __binary: true, length: value.byteLength, type: value.constructor.name };
+	}
+	if (seen.has(value)) return { __circular: true };
+	seen.add(value);
+	if (Array.isArray(value)) return value.map((v) => sanitizeSnapshot(v, seen));
+	const out = {};
+	for (const [k, v] of Object.entries(value)) out[k] = sanitizeSnapshot(v, seen);
+	return out;
+}
+
+/**
  * 运行读取脚本（readScript），返回解析后的数据。
  * 脚本约定（CommonJS）：
  *   module.exports = function (ctx) {
@@ -268,19 +288,23 @@ function loadScriptModule(scriptSrc) {
  *     // return 解析后的数据（同步或 Promise 均可）
  *   }
  * 若脚本直接导出数据（非函数），则原样返回。
+ * 读取成功后，在读取脚本同级目录保存 _${fileKey}_original.json 快照。
  */
-ipcMain.handle('file:read', async (_event, { fileSrc, readScript, fileName } = {}) => {
+ipcMain.handle('file:read', async (_event, { fileSrc, readScript, fileName, fileKey } = {}) => {
 	if (!readScript) throw new Error('未配置 readScript，无法加载读取脚本');
 
 	const { customDir, script } = loadScriptModule(readScript);
 	const filePath = fileSrc ? (isAbsolute(fileSrc) ? fileSrc : join(customDir, fileSrc)) : '';
 
-	return executeScript(script, {
+	const data = await executeScript(script, {
 		fileSrc,
 		fileName,
 		filePath,
 		...createScriptEnv(customDir, systemPaths())
 	});
+	const snapshotPath = join(customDir, `_${fileKey}_original.json`);
+	writeFileSync(snapshotPath, `${JSON.stringify(sanitizeSnapshot(data), null, 2)}\n`, 'utf8');
+	return data;
 });
 
 /**
@@ -411,4 +435,3 @@ app.on('window-all-closed', () => {
 
 // 退出时清理脚本子进程，避免残留
 app.on('before-quit', () => stopScriptWorker());
-
