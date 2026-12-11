@@ -1,7 +1,7 @@
 {
 	"name": "第3次超级机器人大战Z：天狱篇 静态修改",
 	"appIcon": "icon.png",
-	"ver": "0.0.17",
+	"ver": "0.0.18",
 	"width": 1200,
 	"height": 760,
 	"background": {
@@ -54,12 +54,13 @@
 					"enableKey": "targetPart",
 					"items": [
 						{
-							"label": "最大HP",
+							"label": "HP",
 							"name": "partData[targetPart].hp",
-							"type": "number"
+							"type": "number",
+							"useOriginalKey": "partData"
 						},
 						{
-							"label": "最大EN",
+							"label": "EN",
 							"name": "partData[targetPart].en",
 							"type": "number"
 						},

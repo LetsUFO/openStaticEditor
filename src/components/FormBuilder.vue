@@ -358,8 +358,18 @@ defineExpose({ getFormData });
 								:style="{ fontSize: '1rem' }"
 							/>{{ item.label }}
 						</template>
-						<Popover>
-							<template v-if="source.originalDataKeyList" #content>
+						<Popover
+							:placement="'topRight'"
+							:open="
+								source.originalDataKeyList?.includes(item.useOriginalKey)
+									? null
+									: false
+							"
+						>
+							<template
+								v-if="source.originalDataKeyList?.includes(item.useOriginalKey)"
+								#content
+							>
 								<div class="flex">
 									<Button>使用初始值</Button>
 								</div>

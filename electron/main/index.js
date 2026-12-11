@@ -309,10 +309,13 @@ ipcMain.handle('file:read', async (_event, { fileSrc, readScript, fileName, file
 	// 挂回 data 让 store 原有的 useOriginal 判定生效；未配 / 空数组 → 不生成。
 	if (data && Array.isArray(originalDataKeyList) && originalDataKeyList.length) {
 		data.originalDataKeyList = originalDataKeyList;
-		const snapshot = {};
-		for (const key of originalDataKeyList) snapshot[key] = data[key];
 		const snapshotPath = join(customDir, `_${fileKey}_original.json`);
-		writeFileSync(snapshotPath, `${JSON.stringify(sanitizeSnapshot(snapshot), null, 2)}\n`, 'utf8');
+		// 原始快照只需首次生成：文件已存在则不覆盖，避免重复写盘
+		if (!existsSync(snapshotPath)) {
+			const snapshot = {};
+			for (const key of originalDataKeyList) snapshot[key] = data[key];
+			writeFileSync(snapshotPath, `${JSON.stringify(sanitizeSnapshot(snapshot), null, 2)}\n`, 'utf8');
+		}
 	}
 	return data;
 });
