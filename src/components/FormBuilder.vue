@@ -362,7 +362,7 @@ defineExpose({ getFormData });
 							:placement="'topRight'"
 							:open="
 								source.originalDataKeyList?.includes(item.useOriginalKey)
-									? null
+									? undefined
 									: false
 							"
 						>

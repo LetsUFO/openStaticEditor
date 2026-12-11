@@ -46,6 +46,8 @@ interface AppMenuFormField {
 	};
 	/** 选项过滤函数名（最高优先级）：store 里注入的同名函数，签名 (formData, optionUseData) => options */
 	optionFilterFn?: string;
+	/** 该字段归属的原始数据 key（对应 originalDataKeyList 中的项）：命中时显示「使用初始值」入口 */
+	useOriginalKey?: string;
 	/**
 	 * type=switch 时生效：配置后，开关切换会由主进程调用该脚本模块里 onFnName/offFnName 指定的方法。
 	 * 路径相对 custom 目录；开启时重新读取脚本文件，关闭时复用开启加载的同一实例。
