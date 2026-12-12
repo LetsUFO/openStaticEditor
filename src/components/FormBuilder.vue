@@ -326,8 +326,14 @@ async function onSwitchChange(item: any, checked: boolean): Promise<void> {
 	}
 }
 
+/** 使用初始值：按 name 路径从原始数据快照（originalData）取值，再写回同一路径。
+ *  原值不做空值过滤——undefined / '' / null 也照样写回，保证「还原」语义准确
+ *  （保存脚本对缺失字段按 0 处理，与原始数据省略 0 值的约定一致）。 */
 const useOriginalData = function (name: string): void {
-	//todo根据name的字段路径，从originalData.value中取到值，赋值给model中同样name路径的字段，注意允许undefined和null
+	if (!name || !source.value) return;
+	const path = resolvePath(name);
+	if (!path) return;
+	set(source.value, path, get(originalData.value, path));
 };
 
 /** 供父组件（保存按钮）取当前分类的表单数据 */

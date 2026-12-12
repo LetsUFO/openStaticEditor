@@ -1,7 +1,7 @@
 {
 	"name": "第3次超级机器人大战Z：天狱篇 静态修改",
 	"appIcon": "icon.png",
-	"ver": "0.0.18",
+	"ver": "0.0.19",
 	"width": 1200,
 	"height": 760,
 	"background": {
@@ -57,62 +57,90 @@
 							"label": "HP",
 							"name": "partData[targetPart].hp",
 							"type": "number",
+							"max": 5000,
 							"useOriginalKey": "partData"
 						},
 						{
 							"label": "EN",
 							"name": "partData[targetPart].en",
-							"type": "number"
+							"type": "number",
+							"max": 900,
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "装甲",
 							"name": "partData[targetPart].armor",
-							"type": "number"
+							"type": "number",
+							"max": 5000,
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "武器&歌攻击力",
 							"name": "partData[targetPart].attack",
-							"type": "number"
+							"type": "number",
+							"max": 5000,
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "价格",
 							"name": "partData[targetPart].price",
-							"type": "number"
+							"type": "number",
+							"max": 9000,
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "移动力",
 							"name": "partData[targetPart].move",
-							"type": "number"
+							"type": "number",
+							"min": 0,
+							"max": 50,
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "运动性",
 							"name": "partData[targetPart].mobility",
-							"type": "number"
+							"type": "number",
+							"min": 0,
+							"max": 200,
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "照准值",
 							"name": "partData[targetPart].accuracy",
-							"type": "number"
+							"type": "number",
+							"min": 0,
+							"max": 200,
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "分身发动概率",
 							"name": "partData[targetPart].afterimageRate",
-							"type": "number"
+							"type": "number",
+							"min": 0,
+							"max": 100,
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "HP回复（最大值%）",
 							"name": "partData[targetPart].hpRecover",
-							"type": "number"
+							"type": "number",
+							"min": 0,
+							"max": 100,
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "EN回复（最大值%）",
 							"name": "partData[targetPart].enRecover",
-							"type": "number"
+							"type": "number",
+							"min": 0,
+							"max": 100,
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "每回合弹药全回复",
 							"name": "partData[targetPart].ammoRecover",
-							"type": "switch"
+							"type": "switch",
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "移动类型",
@@ -123,7 +151,8 @@
 								{ "label": "空", "value": 1 },
 								{ "label": "陆", "value": 2 },
 								{ "label": "水", "value": 3 }
-							]
+							],
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "机体・武器地形适应",
@@ -137,7 +166,8 @@
 								{ "label": "海S", "value": 4 },
 								{ "label": "全地形A", "value": 5 },
 								{ "label": "全地形S", "value": 6 }
-							]
+							],
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "屏障",
@@ -147,7 +177,8 @@
 								{ "label": "无", "value": 0 },
 								{ "label": "伤害减轻1000", "value": 1 },
 								{ "label": "D・フォルト（伤害减轻1200）", "value": 2 }
-							]
+							],
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "特殊能力",
@@ -162,17 +193,24 @@
 								{ "label": "伤害复仇（按HP伤害％加算）", "value": 5 },
 								{ "label": "精神耐性＋切払100%", "value": 6 },
 								{ "label": "移动1格获得资金500", "value": 7 }
-							]
+							],
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "暴击补正",
 							"name": "partData[targetPart].crit",
-							"type": "number"
+							"type": "number",
+							"min": 0,
+							"max": 100,
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "射程",
 							"name": "partData[targetPart].range",
-							"type": "number"
+							"type": "number",
+							"min": 0,
+							"max": 50,
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "射程加成适用范围",
@@ -181,22 +219,28 @@
 							"options": [
 								{ "label": "不扩展", "value": 0 },
 								{ "label": "也适用于射程1的武器・歌", "value": 2 }
-							]
+							],
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "体积差补正无视与护罩贯通",
 							"name": "partData[targetPart].sizeIgnore",
-							"type": "switch"
+							"type": "switch",
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "出击时气力",
 							"name": "partData[targetPart].sortieWill",
-							"type": "number"
+							"type": "number",
+							"min": 0,
+							"max": 200,
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "出击时SP全满",
 							"name": "partData[targetPart].sortieSpFull",
-							"type": "switch"
+							"type": "switch",
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "被动效果",
@@ -214,17 +258,24 @@
 								{ "label": "获得指挥官L4效果", "value": 8 },
 								{ "label": "每10级武器攻击力＋100・装甲＋50", "value": 9 },
 								{ "label": "伤害5000以上气力＋5／受伤2000以上SP＋5", "value": 10 }
-							]
+							],
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "SP回复量",
 							"name": "partData[targetPart].spRecover",
-							"type": "number"
+							"type": "number",
+							"min": 0,
+							"max": 100,
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "发生概率加成",
 							"name": "partData[targetPart].procRate",
-							"type": "number"
+							"type": "number",
+							"min": 0,
+							"max": 100,
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "特殊效果组",
@@ -237,7 +288,8 @@
 									"value": 1
 								},
 								{ "label": "連獄組（気力上限+10／出撃時気力+10）", "value": 2 }
-							]
+							],
+							"useOriginalKey": "partData"
 						}
 					]
 				}
