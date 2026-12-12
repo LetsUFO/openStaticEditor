@@ -36,6 +36,7 @@ watch(
 
 /** 表单直接绑定 store 里的同一个对象，改完即回写，无需再同步 */
 const source = computed<any>(() => (props.dataKey ? configStore.fileData[props.dataKey] : null));
+const originalData = computed<any>(() => source.value?.originalData || {});
 const model = computed<Record<string, any>>(() => source.value || {});
 
 /** 解析 name 里的动态段：如 partData[targetPart].hp，targetPart=12 时变成 partData[12].hp。
@@ -325,6 +326,10 @@ async function onSwitchChange(item: any, checked: boolean): Promise<void> {
 	}
 }
 
+const useOriginalData = function (name: string): void {
+	//todo根据name的字段路径，从originalData.value中取到值，赋值给model中同样name路径的字段，注意允许undefined和null
+};
+
 /** 供父组件（保存按钮）取当前分类的表单数据 */
 function getFormData(): Record<string, any> {
 	return source.value || {};
@@ -371,7 +376,7 @@ defineExpose({ getFormData });
 								#content
 							>
 								<div class="flex">
-									<Button>使用初始值</Button>
+									<Button @click="useOriginalData(item.name!)">使用初始值</Button>
 								</div>
 							</template>
 							<InputNumber

@@ -290,7 +290,7 @@ function sanitizeSnapshot(value, seen = new WeakSet()) {
  * 若脚本直接导出数据（非函数），则原样返回。
  * 原始数据快照由渲染层传入的 originalDataKeyList（config.json -> loadFiles[fileKey]）决定：
  * 任意子项目配了就生效，脚本无需改动；未配 / 空数组 → 不生成文件；
- * 配了 → 只把列表点名的字段写到 _${fileKey}_original.json，并把列表挂回 data 供 store 判定。
+ * 配了 → 只把列表点名的字段写到 _${fileKey}_original.json，并把列表与原始数据挂回 data 供 store 使用。
  */
 ipcMain.handle('file:read', async (_event, { fileSrc, readScript, fileName, fileKey, originalDataKeyList } = {}) => {
 	if (!readScript) throw new Error('未配置 readScript，无法加载读取脚本');
@@ -309,12 +309,17 @@ ipcMain.handle('file:read', async (_event, { fileSrc, readScript, fileName, file
 	// 挂回 data 让 store 原有的 useOriginal 判定生效；未配 / 空数组 → 不生成。
 	if (data && Array.isArray(originalDataKeyList) && originalDataKeyList.length) {
 		data.originalDataKeyList = originalDataKeyList;
+
+		const snapshot = {};
+		for (const key of originalDataKeyList) snapshot[key] = data[key];
+
+		// 同一份清洗后的数据：一份返回给 store，一份按需写入磁盘
+		data.originalData = sanitizeSnapshot(snapshot);
+
 		const snapshotPath = join(customDir, `_${fileKey}_original.json`);
 		// 原始快照只需首次生成：文件已存在则不覆盖，避免重复写盘
 		if (!existsSync(snapshotPath)) {
-			const snapshot = {};
-			for (const key of originalDataKeyList) snapshot[key] = data[key];
-			writeFileSync(snapshotPath, `${JSON.stringify(sanitizeSnapshot(snapshot), null, 2)}\n`, 'utf8');
+			writeFileSync(snapshotPath, `${JSON.stringify(data.originalData, null, 2)}\n`, 'utf8');
 		}
 	}
 	return data;
