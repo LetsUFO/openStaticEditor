@@ -509,7 +509,7 @@
 				{
 					"label": "机体武器",
 					"tip": "",
-					"col": 3,
+					"col": 2,
 					"enableKey": "targetUnit",
 					"items": [
 						{
@@ -523,7 +523,7 @@
 				{
 					"label": "武器数据",
 					"tip": "",
-					"col": 3,
+					"col": 4,
 					"enableKey": "targetUnit",
 					"items": [
 						{

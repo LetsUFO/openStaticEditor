@@ -14,6 +14,8 @@
  * 返回数据（由 App.vue 写入 store）：{ fileSrc, size, partList, partData, unitList, unitData }
  *   partData 以零件 ID 为键：partData["12"].hp 等。
  *   unitData 以机体 ID 为键：unitData["271"].hp / workId / flag / isOur 等。
+ *     每条还带 weaponList：该机体的武器下标数组（0-based，与 weaponList.json 的 value 对齐），
+ *     例 unitData["271"].weaponList = [773,774,775,776,777]。
  *   unitList / unitData 都带 isOur（来自 robot +0x04 的 0x10 位），供 onlyOurUnit 下拉过滤使用。
  *
  * 注意：ctx.filePath 可能来自界面手动输入，斜杠方向不确定，统一用 path.normalize 归一。
@@ -215,6 +217,15 @@ function locateRobotTable(data) {
 	return { start: nameAt + 16, length };
 }
 
+/** 从解压数据里定位 wpn-1r 武器指针表，返回数据区起始下标与长度 */
+function locateWpn1rTable(data) {
+	const nameAt = data.indexOf('wpn-1r');
+	if (nameAt < 0) throw new Error('文件格式不符：找不到 wpn-1r 武器指针表');
+	// 1049 × 12 字节，按机体 ID 索引：+4 = 武器数、+8 = 武器起始下标（0-based）
+	const length = data.readUInt32LE(nameAt + 12);
+	return { start: nameAt + 16, length };
+}
+
 /**
  * 读取一条 robot 机体记录的字段。
  * 偏移通过多台机体交叉验证（unitList HP 与 robot 表 +0x1c 完全匹配 793/793，
@@ -286,6 +297,7 @@ function baseName(name) {
  */
 function parseRobots(data, unitList) {
 	const { start, length } = locateRobotTable(data);
+	const wpn1r = locateWpn1rTable(data);
 	const totalCount = Math.floor(length / ROBOT_RECORD_SIZE);
 	const out = {};
 	for (const unit of unitList) {
@@ -293,7 +305,18 @@ function parseRobots(data, unitList) {
 		if (idx < 0 || idx >= totalCount) continue;
 		const off = start + idx * ROBOT_RECORD_SIZE;
 		const rec = data.subarray(off, off + ROBOT_RECORD_SIZE);
-		out[String(idx)] = readRobotParams(rec, unit);
+		const params = readRobotParams(rec, unit);
+		// 从 wpn-1r 取该机体的武器下标列表：+4=数量、+8=起始下标（0-based），
+		// 生成 [start, start+1, ..., start+count-1]，与 weaponList.json 的 value 对齐
+		const wOff = wpn1r.start + idx * 12;
+		if (wOff + 12 <= wpn1r.start + wpn1r.length) {
+			const wCount = data.readUInt32LE(wOff + 4);
+			const wStart = data.readUInt32LE(wOff + 8);
+			params.weaponList = Array.from({ length: wCount }, (_, i) => wStart + i);
+		} else {
+			params.weaponList = [];
+		}
+		out[String(idx)] = params;
 	}
 
 	// 按 workId 分组，计算换乘相关元数据
