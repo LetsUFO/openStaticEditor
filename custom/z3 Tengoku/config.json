@@ -18,7 +18,7 @@
 			"filePath": "",
 			"useFolderSelect": true,
 			"readScript": "readRpwData.js",
-			"originalDataKeyList": ["partData", "unitData"]
+			"originalDataKeyList": ["partData", "unitData", "weaponData"]
 		},
 		"stage": {
 			"beforeScript": "",
@@ -507,16 +507,93 @@
 					]
 				},
 				{
-					"label": "机体武器修改",
+					"label": "机体武器",
 					"tip": "",
 					"col": 3,
 					"enableKey": "targetUnit",
 					"items": [
 						{
-							"label": "武器1",
-							"name": "",
+							"label": "选择武器",
+							"name": "targetWeapon",
 							"type": "select",
 							"optionUse": "weaponList"
+						}
+					]
+				},
+				{
+					"label": "武器数据",
+					"tip": "",
+					"col": 3,
+					"enableKey": "targetUnit",
+					"items": [
+						{
+							"label": "攻击力",
+							"name": "",
+							"type": "number",
+							"min": 1000,
+							"max": 9000,
+							"useOriginalKey": "weaponData"
+						},
+						{
+							"label": "消耗EN",
+							"name": "",
+							"type": "number",
+							"min": 0,
+							"max": 200,
+							"useOriginalKey": "weaponData"
+						},
+						{
+							"label": "最远攻击距离",
+							"name": "",
+							"type": "number",
+							"min": 1,
+							"max": 20,
+							"useOriginalKey": "weaponData"
+						},
+						{
+							"label": "弹药量",
+							"name": "",
+							"type": "number",
+							"min": 0,
+							"max": 99,
+							"useOriginalKey": "weaponData"
+						},
+						{
+							"label": "命中补正",
+							"name": "",
+							"type": "number",
+							"min": 0,
+							"max": 100,
+							"useOriginalKey": "weaponData"
+						},
+						{
+							"label": "必杀补正",
+							"name": "",
+							"type": "number",
+							"min": 0,
+							"max": 100,
+							"useOriginalKey": "weaponData"
+						},
+						{
+							"label": "必杀补正",
+							"name": "",
+							"type": "number",
+							"min": 0,
+							"max": 100,
+							"useOriginalKey": "weaponData"
+						},
+						{
+							"label": "移动可用",
+							"name": "",
+							"type": "switch",
+							"useOriginalKey": "weaponData"
+						},
+						{
+							"label": "地图炮范围类型",
+							"name": "",
+							"type": "select",
+							"options": [],
+							"useOriginalKey": "weaponData"
 						}
 					]
 				}
