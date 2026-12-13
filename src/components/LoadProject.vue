@@ -83,7 +83,7 @@ const iconUrl = (src: string): string => {
 </script>
 
 <template>
-	<ul ref="rootRef" class="selectProject h-full text-center text-fcLv2">
+	<ul ref="rootRef" class="selectProject px-8 h-full text-center text-fcLv2">
 		<li
 			v-for="p in list"
 			:key="p.dir"

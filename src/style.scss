@@ -1,16 +1,19 @@
-*{box-sizing: border-box;}
-html{font-size: 16px;height:100%;
-	body{height:100%;}
-	body{margin: 0;padding:0;}
-}
-ul{margin:0;padding:0;
-	li{list-style: none;}
+@layer base {
+	*{box-sizing: border-box;}
+	html{font-size: 16px;height:100%;
+		body{height:100%;margin: 0;padding:0;}
+	}
+	ul{margin:0;padding:0;
+		li{list-style: none;}
+	}
 }
 /* Tailwind CSS v4 —— 仅引入 theme + utilities，关闭 preflight
    原因：项目已声明 ant-design-vue 依赖，preflight 的 base reset
    会覆盖 antd 组件自带样式（如按钮、表单），故关闭以避免冲突。 */
 @import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities);
+@layer utilities {
+	@tailwind utilities;
+}
 
 /* Tailwind v4 是 CSS-first：使用 JS 配置文件必须显式 @config 指向它。
    本文件不写任何颜色值，颜色全部来自 tailwind.config.js（其再 import src/style/theme.ts 的 light）。 */
