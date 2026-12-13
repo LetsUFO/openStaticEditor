@@ -336,42 +336,48 @@
 							"name": "unitData[targetUnit].hp",
 							"type": "number",
 							"min": 1000,
-							"max": 60000
+							"max": 60000,
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "EN",
 							"name": "unitData[targetUnit].en",
 							"type": "number",
 							"min": 100,
-							"max": 600
+							"max": 600,
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "装甲",
 							"name": "unitData[targetUnit].armor",
 							"type": "number",
 							"min": 1000,
-							"max": 5000
+							"max": 5000,
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "移动力",
 							"name": "unitData[targetUnit].move",
 							"type": "number",
 							"min": 5,
-							"max": 30
+							"max": 30,
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "运动性",
 							"name": "unitData[targetUnit].mobility",
 							"type": "number",
 							"min": 50,
-							"max": 300
+							"max": 300,
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "强化芯片数",
 							"name": "unitData[targetUnit].chipSlots",
 							"type": "number",
 							"min": 1,
-							"max": 4
+							"max": 4,
+							"useOriginalKey": "partData"
 						},
 						{
 							"label": "作品ID（workId / robot表+0x58）",
@@ -495,7 +501,8 @@
 									"label": "79 スーパーロボット大戦OG（アクシオ・バーグラー／アークグレン）",
 									"value": 79
 								}
-							]
+							],
+							"useOriginalKey": "partData"
 						}
 					]
 				},
