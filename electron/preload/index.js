@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import { runInNewContext } from 'node:vm';
 import { electronAPI } from '@electron-toolkit/preload';
 
 // 自定义 bridge API（按需扩展）
@@ -21,14 +22,24 @@ const api = {
 	// 脚本工作目录由主进程按脚本自身位置推导，无需传 baseSrc
 	// fileName 来自 config.json -> loadFiles[key].fileName，供脚本定位目标文件
 	// originalDataKeyList 来自 config.json -> loadFiles[fileKey]，未配置时不传
-	readFile: (fileSrc, readScript, fileName, fileKey, originalDataKeyList) =>
-		ipcRenderer.invoke('file:read', {
+	readFile: async (fileSrc, readScript, fileName, fileKey, originalDataKeyList) => {
+		const data = await ipcRenderer.invoke('file:read', {
 			fileSrc,
 			readScript,
 			fileName,
 			fileKey,
 			originalDataKeyList
-		}),
+		});
+		// 主进程与 preload 之间的 IPC 无法序列化函数；在隔离上下文中编译，
+		// 既保持 functionTextList 的同步调用方式，也无需给页面 CSP 开放 unsafe-eval。
+		if (Array.isArray(data?.functionTextList)) {
+			for (const item of data.functionTextList) {
+				if (!item?.name || typeof item.function !== 'string') continue;
+				data[item.name] = runInNewContext(`(${item.function})`, Object.create(null));
+			}
+		}
+		return data;
+	},
 	// 运行 custom 目录下的通用脚本（保存等），返回脚本结果
 	runScript: (payload) => ipcRenderer.invoke('script:run', payload),
 	// 调用 switch 的 script 模块导出方法（payload.method 为 on/off 配置的方法名）：

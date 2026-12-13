@@ -116,7 +116,7 @@ function normalizeOptions(list: any): { label: string; value: any; [key: string]
 }
 
 /** Select 选项的三级来源（优先级从高到低）：
- *  1. optionFilterFn —— store 里同名注入函数（functionTextList eval 注入），调用
+ *  1. optionFilterFn —— store 里同名注入函数（functionTextList 由 preload 编译注入），调用
  *     fn(fileData[dataKey] 完整子集, optionUse 抽取的数据)，返回值作为选项
  *  2. optionUse     —— 直接抽取 fileData[dataKey] 下该路径的数据作为选项
  *  3. options       —— config.json 里的静态选项（默认） */

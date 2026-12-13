@@ -23,11 +23,6 @@ function toMenuItems(list: AppMenuItem[]): ItemType[] {
 	}));
 }
 
-/** 脚本随数据回传的「函数文本」条目：加载后 eval 成真函数注入 fileData */
-interface IFunctionTextListObj {
-	name: string; // 注入到 fileData 的键（如 skillFilter）
-	function: string; // 函数文本，如 "function (list, ctx) { return list.filter(...) }"
-}
 export const useConfigStore = defineStore('config', () => {
 	// 默认空对象而非 null：各处统一用可选链读取，避免 null 判断散落；
 	// 用 Partial 表示「尚未加载完整配置」，字段访问保持可选（App.vue 里 cfg?.width 等）。
@@ -87,12 +82,15 @@ export const useConfigStore = defineStore('config', () => {
 				data.useOriginal = true; //标识此数据使用了原始数据功能
 			}
 			Object.assign(fileData.value[fileKey], data);
-			//处理functionTextList，这是允许自建的方法库
+			// functionTextList 对应的函数已由 preload 在隔离上下文中编译并挂到 data 上。
+			// 跨 contextBridge 调用前先把 Vue 响应式 Proxy 转成纯数据，避免结构化克隆失败。
 			if (Array.isArray(data?.functionTextList)) {
-				data.functionTextList.forEach((li: IFunctionTextListObj) => {
-					// 外层括号让 eval 把 "function (...)" 按函数表达式处理（直接 eval 会被当声明，返回 undefined）
-					fileData.value[fileKey][li.name] = eval(`(${li.function})`);
-				});
+				for (const item of data.functionTextList) {
+					const fn = data[item.name];
+					if (typeof fn !== 'function') continue;
+					fileData.value[fileKey][item.name] = (...args: any[]) =>
+						fn(...JSON.parse(JSON.stringify(args)));
+				}
 			}
 			//处理输入模板索引
 			if (isObject(data?.inputGroupMap)) {
