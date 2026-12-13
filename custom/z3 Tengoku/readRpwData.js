@@ -11,7 +11,8 @@
  *   4. 执行加载方法 loadFile(ctx)：CRILAYLA 解压 → 解析 <mt> 容器 → 提取零件参数表
  * 没找到或找到多个都抛错，提示重新选择游戏目录。
  *
- * 返回数据（由 App.vue 写入 store）：{ fileSrc, size, partList, partData, unitList, unitData }
+ * 返回数据（由 App.vue 写入 store）：{ fileSrc, size, partList, partData, unitList, unitData, weaponList }
+ *   weaponList 直接来自同目录 weaponList.json：{ label, value, unitLabel }[]。
  *   partData 以零件 ID 为键：partData["12"].hp 等。
  *   unitData 以机体 ID 为键：unitData["271"].hp / workId / flag / isOur 等。
  *     每条还带 weaponList：该机体的武器下标数组（0-based，与 weaponList.json 的 value 对齐），
@@ -30,6 +31,8 @@ const DEFAULT_TARGET_NAME = 'RPW_DATA.CPK';
 const PART_LIST_FILE = path.join(__dirname, 'partList.json');
 // 机体下拉选项表，与本脚本同目录
 const UNIT_LIST_FILE = path.join(__dirname, 'unitList.json');
+// 武器下拉选项表，与本脚本同目录
+const WEAPON_LIST_FILE = path.join(__dirname, 'weaponList.json');
 
 /* ------------------------------------------------------------------ */
 /* 零件表定位与解析                                                    */
@@ -348,6 +351,7 @@ function loadFile(ctx) {
 	const buffer = fs.readFileSync(ctx.fileSrc);
 	const partList = JSON.parse(fs.readFileSync(PART_LIST_FILE, 'utf8'));
 	const unitList = JSON.parse(fs.readFileSync(UNIT_LIST_FILE, 'utf8'));
+	const weaponList = JSON.parse(fs.readFileSync(WEAPON_LIST_FILE, 'utf8'));
 	const decoded = decompressCrilayla(buffer);
 	const parts = parseParts(decoded, partList).map(compactPart);
 	// 返回给表单的数据按零件 ID 建索引，便于 targetPart（ID）直接用 partData[targetPart] 取值
@@ -367,6 +371,7 @@ function loadFile(ctx) {
 		partData,
 		unitList,
 		unitData,
+		weaponList,
 		functionTextList: [
 			{
 				name: 'unitListFilter',
@@ -377,6 +382,12 @@ function loadFile(ctx) {
 					else{
 						return store.unitList;
 					}
+				}`
+			},
+			{
+				name: 'getUnitWeaponList',
+				function: `function(store,weaponList){
+					//todo从传入的store取到targetUnit，在store的unitData找到unit数据的weaponList，然后对入参的weaponList进行过滤后return出去作为下拉选项
 				}`
 			}
 		]

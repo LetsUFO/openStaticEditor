@@ -516,7 +516,8 @@
 							"label": "选择武器",
 							"name": "targetWeapon",
 							"type": "select",
-							"optionUse": "weaponList"
+							"optionUse": "weaponList",
+							"optionFilterFn": "getUnitWeaponList"
 						}
 					]
 				},
