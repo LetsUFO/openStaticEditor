@@ -530,7 +530,7 @@
 					"items": [
 						{
 							"label": "攻击力",
-							"name": "",
+							"name": "weaponData[targetWeapon].attack",
 							"type": "number",
 							"min": 1000,
 							"max": 9000,
@@ -538,7 +538,7 @@
 						},
 						{
 							"label": "消耗EN",
-							"name": "",
+							"name": "weaponData[targetWeapon].enCost",
 							"type": "number",
 							"min": 0,
 							"max": 200,
@@ -546,7 +546,7 @@
 						},
 						{
 							"label": "最远攻击距离",
-							"name": "",
+							"name": "weaponData[targetWeapon].rangeMax",
 							"type": "number",
 							"min": 1,
 							"max": 20,
@@ -554,7 +554,7 @@
 						},
 						{
 							"label": "弹药量",
-							"name": "",
+							"name": "weaponData[targetWeapon].ammo",
 							"type": "number",
 							"min": 0,
 							"max": 99,
@@ -562,7 +562,7 @@
 						},
 						{
 							"label": "命中补正",
-							"name": "",
+							"name": "weaponData[targetWeapon].hit",
 							"type": "number",
 							"min": 0,
 							"max": 100,
@@ -570,18 +570,18 @@
 						},
 						{
 							"label": "必杀补正",
-							"name": "",
+							"name": "weaponData[targetWeapon].crit",
 							"type": "number",
 							"min": 0,
 							"max": 100,
 							"useOriginalKey": "weaponData"
 						},
 						{
-							"label": "必杀补正",
-							"name": "",
+							"label": "必要气力",
+							"name": "weaponData[targetWeapon].willReq",
 							"type": "number",
-							"min": 0,
-							"max": 100,
+							"min": 100,
+							"max": 200,
 							"useOriginalKey": "weaponData"
 						},
 						{

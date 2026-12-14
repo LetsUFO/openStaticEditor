@@ -11,12 +11,14 @@
  *   4. 执行加载方法 loadFile(ctx)：CRILAYLA 解压 → 解析 <mt> 容器 → 提取零件参数表
  * 没找到或找到多个都抛错，提示重新选择游戏目录。
  *
- * 返回数据（由 App.vue 写入 store）：{ fileSrc, size, partList, partData, unitList, unitData, weaponList }
+ * 返回数据（由 App.vue 写入 store）：{ fileSrc, size, partList, partData, unitList, unitData, weaponList, weaponData }
  *   weaponList 直接来自同目录 weaponList.json：{ label, value, unitLabel }[]。
  *   partData 以零件 ID 为键：partData["12"].hp 等。
  *   unitData 以机体 ID 为键：unitData["271"].hp / workId / flag / isOur 等。
  *     每条还带 weaponList：该机体的武器下标数组（0-based，与 weaponList.json 的 value 对齐），
  *     例 unitData["271"].weaponList = [773,774,775,776,777]。
+ *   weaponData 以武器 ID（即 weaponList.json 的 value）为键：weaponData["1"].attack 等。
+ *     value 同时是 weapon 表的记录下标，0 号记录为「ダミー」占位，故 1..2811 与表内记录一一对应。
  *   unitList / unitData 都带 isOur（来自 robot +0x04 的 0x10 位），供 onlyOurUnit 下拉过滤使用。
  *
  * 注意：ctx.filePath 可能来自界面手动输入，斜杠方向不确定，统一用 path.normalize 归一。
@@ -43,6 +45,8 @@ const PART_RECORD_SIZE = 84;
 const PART_COUNT = 78;
 // robot 机体表：1049 条记录（0 号为占位），每条 96 字节
 const ROBOT_RECORD_SIZE = 96;
+// weapon 武器表：2812 条记录（0 号为占位），每条 52 字节；记录起点 = chunk 数据区 + 4
+const WEAPON_RECORD_SIZE = 52;
 
 /**
  * CRILAYLA 解压。算法要点：
@@ -340,6 +344,72 @@ function parseRobots(data, unitList) {
 }
 
 /* ------------------------------------------------------------------ */
+/* weapon 武器表定位与解析                                             */
+/* ------------------------------------------------------------------ */
+
+/** 从解压数据里定位 weapon 武器表，返回记录起点与长度 */
+function locateWeaponTable(data) {
+	const nameAt = data.indexOf('weapon\0');
+	if (nameAt < 0) throw new Error('文件格式不符：找不到 weapon 武器表');
+	// 与 boost-p / robot 布局一致：名称后 16 字节为数据区，且前 4 字节占位，记录起点再 +4
+	const length = data.readUInt32LE(nameAt + 12);
+	return { start: nameAt + 16 + 4, length };
+}
+
+/**
+ * 读取一条 weapon 武器记录的字段。
+ * 偏移按 3DM 修改资料 3.3 节的 52 字节布局：
+ *   +0x10 攻击力(u16LE) / +0x12 命中补正(i16LE) / +0x14 CT 必杀补正(i16LE)
+ *   +0x18 必要特殊能力 / +0x19 必要特殊能力等级 / +0x1b 武器特殊能力
+ *   +0x1c 武器种类（MAP/ASSI 等） / +0x1d 武器类型 0=格斗 / 1=射击
+ *   +0x1e 射程1 / +0x1f 射程2（最远攻击距离） / +0x20 残弹 / +0x21 消费EN
+ *   +0x22 必要气力 / +0x23 改造类型 / +0x24 地形适应(4)
+ *   +0x28..0x33 资料标为「？？(12)」，其中「移动可用 / 地图炮范围类型」字节未确认，暂不解析。
+ * 命中 / CT 补正可为负（原值 0xFFF6 = -10），故按 i16 读取。
+ */
+function readWeaponParams(rec, li) {
+	return {
+		id: li.value,
+		name: li.label,
+		unitLabel: li.unitLabel,
+		attack: rec.readUInt16LE(0x10),
+		hit: rec.readInt16LE(0x12),
+		crit: rec.readInt16LE(0x14),
+		kind: rec[0x1c],
+		type: rec[0x1d],
+		rangeMin: rec[0x1e],
+		rangeMax: rec[0x1f],
+		ammo: rec[0x20],
+		enCost: rec[0x21],
+		willReq: rec[0x22],
+		upgrade: rec[0x23],
+		wpnAbility: rec[0x1b],
+		reqAbility: rec[0x18],
+		reqLv: rec[0x19],
+		terrain: [rec[0x24], rec[0x25], rec[0x26], rec[0x27]]
+	};
+}
+
+/**
+ * 解析全部武器，以 weaponList.json 的 value 为 key 建索引。
+ * value 即 weapon 表的记录下标（0 号记录为「ダミー」占位，1..2811 与表内记录一一对应），
+ * 与 unitData[].weaponList / getUnitWeaponList 的取值口径一致。
+ * @param {Buffer} data 解压后的 <mt> 容器数据
+ * @param {{label:string,value:number,unitLabel:string}[]} weaponList 武器下拉表
+ * @returns {Record<string, any>} 以武器 ID（weaponList.value）为 key 的字典
+ */
+function parseWeapons(data, weaponList) {
+	const { start, length } = locateWeaponTable(data);
+	const out = {};
+	for (const li of weaponList) {
+		const off = start + li.value * WEAPON_RECORD_SIZE;
+		if (li.value < 0 || off + WEAPON_RECORD_SIZE > start + length) continue;
+		out[String(li.value)] = readWeaponParams(data.subarray(off, off + WEAPON_RECORD_SIZE), li);
+	}
+	return out;
+}
+
+/* ------------------------------------------------------------------ */
 /* 加载                                                                */
 /* ------------------------------------------------------------------ */
 
@@ -358,6 +428,8 @@ function loadFile(ctx) {
 	const partData = Object.fromEntries(parts.map((part) => [String(part.id), part]));
 	// 解析 robot 机体表，以 unitList.value 为 key 建索引，便于表单 targetUnit 直接取值
 	const unitData = parseRobots(decoded, unitList);
+	// 解析 weapon 武器表，以 weaponList.value（= targetWeapon）为 key 建索引
+	const weaponData = parseWeapons(decoded, weaponList);
 	// unitListFilter 依赖 li.isOur 做「只看我方」过滤：unitList.json 是静态表、不含该字段，
 	// 这里用 robot 表的敌我位回填到内存对象（不改磁盘上的 unitList.json）。
 	for (const li of unitList) {
@@ -372,6 +444,7 @@ function loadFile(ctx) {
 		unitList,
 		unitData,
 		weaponList,
+		weaponData,
 		functionTextList: [
 			{
 				name: 'unitListFilter',
