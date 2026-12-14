@@ -580,7 +580,7 @@
 							"label": "必要气力",
 							"name": "weaponData[targetWeapon].willReq",
 							"type": "number",
-							"min": 100,
+							"min": 0,
 							"max": 200,
 							"useOriginalKey": "weaponData"
 						},

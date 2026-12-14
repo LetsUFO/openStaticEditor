@@ -98,6 +98,27 @@ npm run build        # 仅编译到 out/
 
 执行顺序为：写入 `targetUnit` 新值 → 清空 `targetWeapon` → 表单项和下拉选项按新状态刷新。清空仅在旧值与新值不同时触发，避免重复写入或失焦导致误清空。
 
+### precision：数值字段的小数位
+
+`items[]` 中 `type: "number"` 的字段可配 `precision`，指定保存时保留的小数位：
+
+```json
+{
+  "label": "命中补正",
+  "name": "weaponData[targetWeapon].hit",
+  "type": "number",
+  "min": 0,
+  "max": 100,
+  "precision": 0
+}
+```
+
+- 未配置时按 `0` 处理（表单渲染为 `:precision="item.precision || 0"`），即整数；配 `2` 则保留两位小数。
+- **读取时不修正小数位**：读取脚本返回什么值就显示什么值，不做取整或补零。
+- **编辑时自然修正**：输入框失焦后由 antd-vue 的 `InputNumber` 按 `precision` 四舍五入并写回 store，因此保存的数据一定符合配置的小数位要求。手输小数在失焦前只是中间态，blur 先于保存按钮的 click，不会把中间态写进存档。
+- 所以不需要在读取脚本或表单公共写入逻辑里另加小数位处理。
+- `type: "templateSelect"` 的数值输入框走 `effect.json` 里 `valueField[].precision`，与 `items[].precision` 是两套配置，互不干扰（该场景本身允许小数值）。
+
 ## 联系我
 22788038@qq.com
 如果需要什么帮助、反馈、合作可联系我。
