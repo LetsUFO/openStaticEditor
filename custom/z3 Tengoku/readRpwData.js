@@ -387,7 +387,12 @@ function loadFile(ctx) {
 			{
 				name: 'getUnitWeaponList',
 				function: `function(store,weaponList){
-					//todo从传入的store取到targetUnit，在store的unitData找到unit数据的weaponList，然后对入参的weaponList进行过滤后return出去作为下拉选项
+					const unit = store.unitData && store.unitData[store.targetUnit];
+						const ownedWeapons = unit && unit.weaponList;
+						if(!Array.isArray(ownedWeapons) || !Array.isArray(weaponList)){
+							return [];
+						}
+						return weaponList.filter(li=>ownedWeapons.includes(li.value));
 				}`
 			}
 		]

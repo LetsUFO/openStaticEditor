@@ -525,7 +525,7 @@
 					"label": "武器数据",
 					"tip": "",
 					"col": 4,
-					"enableKey": "targetUnit",
+					"enableKey": "targetWeapon",
 					"items": [
 						{
 							"label": "攻击力",
