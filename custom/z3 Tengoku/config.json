@@ -549,7 +549,7 @@
 							"name": "weaponData[targetWeapon].rangeMax",
 							"type": "number",
 							"min": 1,
-							"max": 20,
+							"max": 90,
 							"useOriginalKey": "weaponData"
 						},
 						{
@@ -586,7 +586,7 @@
 						},
 						{
 							"label": "移动可用",
-							"name": "",
+							"name": "weaponData[targetWeapon].moveOk",
 							"type": "switch",
 							"useOriginalKey": "weaponData"
 						},

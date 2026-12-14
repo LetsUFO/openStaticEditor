@@ -147,7 +147,7 @@ RPW_DATA.CPK is a plain CPK (no EDAT), single entry containing a CRILAYLA-compre
 | `j-string` | 128550 B | All Shift-JIS text strings, null-terminated |
 | `robot` | 100704 B | Unit parameter table: **1049 records × 96 bytes** |
 | `pilot` | 62064 B | Pilot table: 1293 records × 48 bytes |
-| `weapon` | 146224 B | Weapon table |
+| `weapon` | 146224 B | Weapon table: 2812 × 52 B — field map in `../z3-tengoku-stage-analysis/references/data-layout.md` §2.6 |
 | `boost-p` | 6636 B | 强化零件表 (same partList.json source) |
 | `ridividx` | 8392 B | robot → j-string-name-offset + robot-ID mapping |
 

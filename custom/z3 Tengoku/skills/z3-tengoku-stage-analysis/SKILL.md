@@ -141,10 +141,10 @@ ENEMY_TBL_04={1,4,78,"黒衣の狩人",2,54,30,17,0,true,142,857,0,0,1033,45,45,
 | 文件 | 内容 |
 |---|---|
 | `scripts/z3_stage_probe.js` | 一体化 CLI：解密 → 全条目解压 → robot 名称表 → 按 stage / 关键词定位 → 出战与加入判定 |
-| `references/data-layout.md` | 二进制布局、chunk 表、UTF 表、Lua 表字段语义、已验证偏移 |
+| `references/data-layout.md` | 二进制布局、chunk 表、UTF 表、Lua 表字段语义、已验证偏移；**§2.6 是 weapon 记录 52 B 的完整字段表**（属性位域 / 格射 / 射程 / 移动可用判据 / 地图炮大类），B 属性仍未定 |
 | `references/case-study.md` | 本次「決戦、ラース・バビロン！」完整复盘：两次错误、修正链路、最终结论 |
 | `custom/z3 Tengoku/readSTGZ3OF2.SDAT.js` | 解密 / CPK / CRILAYLA / GIFT 解析参考实现 |
-| `custom/z3 Tengoku/readRpwData.js` | RPW_DATA 解压与 robot / boost-p 表定位；`name` 取自 `unitList.json` 的 label（已按 `robot +0x0c` 正式名整理），并输出 `isOur`（判据见铁律 6）、`chipSlots`(+0x47)、`terrain`(+0x48..0x4b)、`enemyFlag`(+0x59)、`flag`(+0x04) |
+| `custom/z3 Tengoku/readRpwData.js` | RPW_DATA 解压与 robot / boost-p / weapon 表定位；`name` 取自 `unitList.json` 的 label（已按 `robot +0x0c` 正式名整理），并输出 `isOur`（判据见铁律 6）、`chipSlots`(+0x47)、`terrain`(+0x48..0x4b)、`enemyFlag`(+0x59)、`flag`(+0x04)；武器侧输出 `weaponData[id]`，含 `moveOk`（`+0x00` bit3 与 `+0x2a!==2` 两项与运算，`+0x2b` 不参与，见 data-layout §2.6） |
 | `custom/z3 Tengoku/skills/z3-tengoku-reward/SKILL.md` | 姊妹 skill：GIFT 奖励读写与 CPK 回封 |
 
 运行解析脚本需要 `node --max-old-space-size=4096`（CPK 解压峰值接近 500 MB）。
