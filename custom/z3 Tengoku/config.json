@@ -602,7 +602,7 @@
 			],
 			"saveScript": {
 				"needFileKey": "RPW_DATA",
-				"saveScript": ""
+				"saveScript": "editRPW_DATA_unit.js"
 			}
 		},
 		{
