@@ -24,7 +24,8 @@
  *   记录起点 = weapon chunk 数据区 + 4（前 4 字节占位）：
  *     +0x10 攻击力(u16) / +0x12 命中补正(i16) / +0x14 必杀补正(i16)
  *     +0x1f 最远攻击距离(u8) / +0x20 弹药(u8) / +0x21 消耗EN(u8) / +0x22 必要气力(u8)
- *     移动后可用：普通武器（+0x28=0）写 +0x00 bit3，地图炮（+0x28≠0）写 +0x2a
+ *     移动后可用：普通/全体攻击（+0x28=0/4）写 +0x00 bit3；
+ *                 MAP/特殊MAP（+0x28=1/2）写 +0x00 bit5，并同步 +0x2a 辅助字节
  *
  * 返回：{ fileSrc, size, info }，与 readRpwData.js 的返回结构对齐。
  */
@@ -146,18 +147,32 @@ function writeWeaponRecord(rec, weapon, id) {
 		writeField(rec, key, type, offset, value, label);
 	}
 
-	// 移动后可用：同一属性的两处存储，按武器大类只写其中一处（两组互斥）
-	//   +0x28 = 0  普通武器 → +0x00 bit3（0=可 / 1=不可）
-	//   +0x28 ≠ 0  地图炮   → +0x2a（0/1=可 / 2=不可）
+	// 移动后可用：与 readRpwData.js 的 readWeaponParams 判据保持一致
+	//   +0x28=0/4（普通 / 全体攻击）→ +0x00 bit3：0=可、1=不可
+	//   +0x28=1/2（MAP / 特殊MAP）  → +0x00 bit5：1=可、0=不可
+	// 2026-12-14 实机修正：MAP 武器只改 +0x2a 不生效，真实判定位是 bit5。
+	// 只在表单值与记录当前状态不一致时才写，未改动的武器不产生任何字节变化。
 	const moveOk = weapon.moveOk;
 	if (typeof moveOk === 'boolean') {
-		if (rec[0x28] === 0) {
-			if (moveOk) rec[0] &= ~0x08;
-			else rec[0] |= 0x08;
-		} else if (moveOk) {
-			if (rec[0x2a] === 2) rec[0x2a] = 1;
-		} else {
-			rec[0x2a] = 2;
+		const cat = rec[0x28];
+		const mapCat = cat === 1 || cat === 2;
+		const current = mapCat ? (rec[0] & 0x20) !== 0 : (rec[0] & 0x08) === 0;
+		if (moveOk !== current) {
+			if (mapCat) {
+				if (moveOk) {
+					rec[0] |= 0x20;
+					// 同步 +0x2a 到实测可移动后的常态组合：MAP 写 0、特殊MAP 写 1
+					rec[0x2a] = cat === 2 ? 1 : 0;
+				} else {
+					rec[0] &= ~0x20;
+					// 实测不可移动的常态组合（スーパードラグーン / PLANET DANCE 等）都写 2
+					rec[0x2a] = 2;
+				}
+			} else if (moveOk) {
+				rec[0] &= ~0x08;
+			} else {
+				rec[0] |= 0x08;
+			}
 		}
 	}
 }

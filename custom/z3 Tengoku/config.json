@@ -596,6 +596,12 @@
 							"type": "select",
 							"options": [],
 							"useOriginalKey": "weaponData"
+						},
+						{
+							"label": "地图炮敌我判断",
+							"name": "weaponData[targetWeapon].mapIdentify",
+							"type": "switch",
+							"useOriginalKey": "weaponData"
 						}
 					]
 				}
