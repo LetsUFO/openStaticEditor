@@ -77,8 +77,30 @@ function read(item: AppMenuFormField): any {
 
 function write(item: AppMenuFormField, value: any): void {
 	if (!item?.name || !source.value) return;
-	// 清空(allowClear)拿到的是 undefined，落 null，避免 JSON 序列化时整条键被丢掉
-	set(source.value, resolvePath(item.name), value === undefined ? null : value);
+	const path = resolvePath(item.name);
+	if (!path) return;
+	const normalized = value === undefined ? null : value;
+	// 先取旧值再写入，避免响应式对象回读导致 old/new 同化；仅在实际变化时触发联动清空。
+	const oldValue = get(source.value, path);
+	set(source.value, path, normalized);
+	if (oldValue !== normalized) {
+		clearEnableKeyAutoClearFields(path);
+	}
+}
+
+/** 当某个字段写入导致 block.enableKey 变化时，按配置在同一次更新里清空联动字段，
+ *  保证 items 下的下拉选项/数据在重新渲染前已经基于新状态刷新。 */
+function clearEnableKeyAutoClearFields(changedPath: string): void {
+	if (!source.value || !Array.isArray(props.config)) return;
+	for (const block of props.config) {
+		if (block?.enableKey !== changedPath) continue;
+		const clearPaths = block.enableKey_autoClear;
+		if (!Array.isArray(clearPaths)) continue;
+		for (const fieldPath of clearPaths) {
+			const resolved = resolvePath(fieldPath);
+			if (resolved) set(source.value, resolved, null);
+		}
+	}
 }
 
 // ------------------------------------------------------------------ 默认值

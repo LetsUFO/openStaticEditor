@@ -511,6 +511,7 @@
 					"tip": "",
 					"col": 2,
 					"enableKey": "targetUnit",
+					"enableKey_autoClear": ["targetWeapon"],
 					"items": [
 						{
 							"label": "选择武器",

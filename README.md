@@ -71,6 +71,33 @@ npm run build        # 仅编译到 out/
 - needFileKey和loadFiles下key匹配
 - saveScript:指定所需的文件key，传给脚本
 
+## 表单配置
+`custom/*/config.json` 的 `menu[].category` 由 `FormBuilder` 渲染，每个表单块支持以下联动字段：
+
+- `enableKey`：块级启停条件。该数据路径为 truthy 时块启用，否则置灰且不可交互。
+- `enableKey_autoClear`：当 `enableKey` 指向的字段值发生变化时，在同一次表单更新中先把数组里列出的数据路径写为 `null`，再渲染该块下的 `items`，适合清理已失效的级联选择结果。
+
+示例：选择机体变化后清空旧武器选择，避免武器下拉项已刷新但旧选中值仍残留：
+
+```json
+{
+  "label": "机体武器",
+  "enableKey": "targetUnit",
+  "enableKey_autoClear": ["targetWeapon"],
+  "items": [
+    {
+      "label": "选择武器",
+      "name": "targetWeapon",
+      "type": "select",
+      "optionUse": "weaponList",
+      "optionFilterFn": "getUnitWeaponList"
+    }
+  ]
+}
+```
+
+执行顺序为：写入 `targetUnit` 新值 → 清空 `targetWeapon` → 表单项和下拉选项按新状态刷新。清空仅在旧值与新值不同时触发，避免重复写入或失焦导致误清空。
+
 ## 联系我
 22788038@qq.com
 如果需要什么帮助、反馈、合作可联系我。

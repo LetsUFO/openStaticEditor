@@ -68,6 +68,8 @@ interface AppMenuFormItem {
 	/** 块级启停：指向数据路径（如 "currentShip.primaryWeapons[0].level"），
 	 *  该路径值 truthy 时块启用，falsy 时块置灰且不可交互；不填则始终启用 */
 	enableKey?: string;
+	/** enableKey 对应字段值发生变化时，在本块表单项重新渲染前同步清空这些数据路径 */
+	enableKey_autoClear?: string[];
 	items?: AppMenuFormField[];
 }
 
