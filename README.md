@@ -4,6 +4,7 @@
 ## 目前已完成的游戏存档修改器
 - 2026.11.01 永恒空间 2（Everspace 2）
 - 2026.11.18 Rustil: Eternal Labyrinth Castle 无限的迷宫城
+- 2026.11.21 Mobile Suit Gundam Extreme Vs Full Boost
 
 ## 技术栈
 Vue 3 + Pinia + Electron 桌面应用骨架，使用 electron-vite 构建，可打包成 Windows `.exe` 直接运行。
