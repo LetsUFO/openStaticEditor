@@ -26,6 +26,7 @@
  *     +0x1f 最远攻击距离(u8) / +0x20 弹药(u8) / +0x21 消耗EN(u8) / +0x22 必要气力(u8)
  *     移动后可用：普通/全体攻击（+0x28=0/4）写 +0x00 bit3；
  *                 MAP/特殊MAP（+0x28=1/2）写 +0x00 bit5，并同步 +0x2a 辅助字节
+ *     地图炮敌我判断：MAP/全体攻击（+0x28≠0，歌武器除外）写 +0x00 bit7（反向：识别=0、不分=1）
  *
  * 返回：{ fileSrc, size, info }，与 readRpwData.js 的返回结构对齐。
  */
@@ -173,6 +174,19 @@ function writeWeaponRecord(rec, weapon, id) {
 			} else {
 				rec[0] |= 0x08;
 			}
+		}
+	}
+
+	// 地图炮敌我判断：与 readRpwData.js 的 mapIdentify 判据保持一致
+	//   +0x00 bit7 反向存储：bit7=0 → 区分敌我；bit7=1 → 敌我不分
+	//   仅对 MAP / 全体攻击（+0x28≠0）且非歌武器（+0x1d≠2）生效；
+	//   普通武器上 bit7 另有含义，绝不能写。
+	const mapIdentify = weapon.mapIdentify;
+	if (typeof mapIdentify === 'boolean' && rec[0x28] !== 0 && rec[0x1d] !== 2) {
+		const current = (rec[0] & 0x80) === 0;
+		if (mapIdentify !== current) {
+			if (mapIdentify) rec[0] &= ~0x80;
+			else rec[0] |= 0x80;
 		}
 	}
 }
