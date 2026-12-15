@@ -23,6 +23,8 @@ interface AppMenuFormField {
 	step?: number;
 	precision?: number;
 	disabled?: boolean;
+	/** 字段级启停：指向数据路径，支持 [targetPart] 等动态段；值 truthy 时启用，不填则始终启用 */
+	enableKey?: string;
 	placeholder?: string;
 	/** 默认值：加载后若 name 路径的数据为空（undefined / null / ''），自动填入该值并写入数据 */
 	value?: any;

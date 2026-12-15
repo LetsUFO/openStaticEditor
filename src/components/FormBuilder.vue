@@ -306,10 +306,10 @@ function onTemplateChange(item: AppMenuFormField, value: any): void {
 	set(source.value, listPath, list);
 }
 
-/** 块级启停：外部直接传入数据路径，该路径值 truthy 时启用，否则禁用；路径为空则始终启用 */
+/** 块级/字段级启停：数据路径支持动态段，该路径值 truthy 时启用，否则禁用；路径为空则始终启用 */
 function isBlockEnabled(path?: string): boolean {
 	if (!path) return true;
-	return !!get(source.value, path);
+	return !!get(source.value, resolvePath(path));
 }
 
 /** InputNumber 失焦校正：antd 的 min/max 只裁剪已输入的数值，空值不会自动补 min，这里手动兜底 */
