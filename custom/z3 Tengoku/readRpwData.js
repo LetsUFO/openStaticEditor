@@ -367,7 +367,9 @@ function locateWeaponTable(data) {
  *   +0x1e 射程1 / +0x1f 射程2（最远攻击距离） / +0x20 残弹 / +0x21 消费EN
  *   +0x22 必要气力 / +0x23 改造类型 / +0x24 地形适应(4)
  *   +0x28 武器大类 0=普通 / 1=MAP / 2=特殊MAP / 4=带专属范围的全体攻击
- *   +0x29 / +0x2c 范围形状或动画 ID（两字节全表恒等，+0x28=0 时恒为 0）
+ *   +0x29 / +0x2c 范围形状 ID（两字节全表恒等；+0x28=0 时恒为 0），
+ *         作为 mapRangeType 输出。已知取值：4=自我为中心 2～3（飞翼零 ローリングバスターライフル）、
+ *         7=自我为中心 1～5（ストライクフリーダム スーパードラグーン）
  *   +0x2a MAP 武器的移动后可用辅助字节：0/1=可、2=不可（普通武器恒 0）
  *   +0x2b 独立属性（疑攻击后移动），不参与移动后可用判定
  * 命中 / CT 补正可为负（原值 0xFFF6 = -10），故按 i16 读取。
@@ -412,6 +414,7 @@ function readWeaponParams(rec, li) {
 		reqLv: rec[0x19],
 		terrain: [rec[0x24], rec[0x25], rec[0x26], rec[0x27]],
 		isMap,
+		mapRangeType: rec[0x29],
 		mapIdentify,
 		moveOk
 	};

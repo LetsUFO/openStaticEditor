@@ -27,6 +27,7 @@
  *     移动后可用：普通/全体攻击（+0x28=0/4）写 +0x00 bit3；
  *                 MAP/特殊MAP（+0x28=1/2）写 +0x00 bit5，并同步 +0x2a 辅助字节
  *     地图炮敌我判断：MAP/全体攻击（+0x28≠0，歌武器除外）写 +0x00 bit7（反向：识别=0、不分=1）
+ *     地图炮范围类型：MAP/全体攻击（+0x28≠0）写 +0x29，并同步恒等的 +0x2c
  *
  * 返回：{ fileSrc, size, info }，与 readRpwData.js 的返回结构对齐。
  */
@@ -187,6 +188,20 @@ function writeWeaponRecord(rec, weapon, id) {
 		if (mapIdentify !== current) {
 			if (mapIdentify) rec[0] &= ~0x80;
 			else rec[0] |= 0x80;
+		}
+	}
+
+	// 地图炮范围类型：+0x29 = 范围形状 ID，+0x2c 与之全表恒等，一起写保持一致
+	//   只对 MAP / 全体攻击（+0x28≠0）生效；普通武器该字节恒 0，不写。
+	//   已知取值：4=自我为中心 2～3（飞翼零）、7=自我为中心 1～5（ストライクフリーダム）
+	const mapRangeType = readInt(weapon, 'mapRangeType', label);
+	if (mapRangeType !== undefined && rec[0x28] !== 0) {
+		if (mapRangeType < 0 || mapRangeType > 0xff) {
+			throw new Error(`${label} 的 mapRangeType 超出 u8 范围：${mapRangeType}`);
+		}
+		if (rec[0x29] !== mapRangeType || rec[0x2c] !== mapRangeType) {
+			rec[0x29] = mapRangeType;
+			rec[0x2c] = mapRangeType;
 		}
 	}
 }

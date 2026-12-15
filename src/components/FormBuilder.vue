@@ -384,7 +384,12 @@ defineExpose({ getFormData });
 					:key="`${item.name || item.label}-${ii}`"
 					:style="{ width: `${100 / (block.col || 3)}%` }"
 				>
-					<Form.Item class="!pr-4 !box-border">
+					<Form.Item
+						class="!pr-4 !box-border"
+						:class="{
+							'opacity-40 pointer-events-none': !isBlockEnabled(item.enableKey)
+						}"
+					>
 						<template #label>
 							<AppstoreAddOutlined
 								class="text-fcLv1! mr-2"

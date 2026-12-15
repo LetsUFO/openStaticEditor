@@ -592,15 +592,26 @@
 						},
 						{
 							"label": "地图炮范围类型",
-							"name": "",
+							"name": "weaponData[targetWeapon].mapRangeType",
 							"type": "select",
-							"options": [],
+							"enableKey": "weaponData[targetWeapon].isMap",
+							"options": [
+								{
+									"label": "自我为中心 2～3（飞翼零 ローリングバスターライフル）",
+									"value": 4
+								},
+								{
+									"label": "自我为中心 1～5（ストライクフリーダム スーパードラグーン）",
+									"value": 7
+								}
+							],
 							"useOriginalKey": "weaponData"
 						},
 						{
 							"label": "地图炮敌我判断",
 							"name": "weaponData[targetWeapon].mapIdentify",
 							"type": "switch",
+							"enableKey": "weaponData[targetWeapon].isMap",
 							"useOriginalKey": "weaponData"
 						}
 					]
