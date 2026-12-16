@@ -1,6 +1,6 @@
 ---
 name: z3-tengoku-stage-analysis
-description: 解析《第3次超级机器人大战Z 天狱篇》的关卡脚本 STGZ3OF2.SDAT 与机体主数据 RPW_DATA.CPK，判定某话的出场机体、敌我阵营、胜利条件以及过关后机体是否加入。This skill should be used when the user asks which units appear in a chapter, whether a unit joins after clearing a stage, what the victory conditions are, how stage numbers map to script entries, or asks to verify a claim about Z3 Tengoku-hen unit availability. Do not use for editing GIFT rewards, part data, or writing back CPK 覆盖类需求走 z3-tengoku-reward 与 editSTGZ3OF2_gift.js。
+description: 解析《第3次超级机器人大战Z 天狱篇》的关卡脚本 STGZ3OF2.SDAT 与机体主数据 RPW_DATA.CPK，判定某话的出场机体、敌我阵营、胜利条件、过关后机体是否加入，以及机体是否被「收回/离脱」。This skill should be used when the user asks which units appear in a chapter, whether a unit joins after clearing a stage, whether a unit is recalled/removed at the end of a stage, what the victory conditions are, how stage numbers map to script entries, or asks to verify a claim about Z3 Tengoku-hen unit availability. Do not use for editing GIFT rewards, part data, or writing back CPK 覆盖类需求走 z3-tengoku-reward 与 editSTGZ3OF2_gift.js。
 agent_created: true
 ---
 
@@ -26,6 +26,7 @@ agent_created: true
    **`-1,-1,-1,-1,<rid>,<pid>` 不等于 `op=0`**：那 4 个 `-1` 是记录的 flag 条件位，`op` 在它们前面。用这个宽松模式全库扫描会把 `op=2` / `op=1` 的记录误报成加入。必须把 TOUROKU 表拆成 values 数组，窗口扫描时同时校验开头的操作码。
 5. **实测优先。** 结论与实机/用户实测冲突时，先怀疑推断链路（定位 → 映射 → 判定规则），不要坚持原结论或替实机找解释。
 6. **我方判据 = `(+0x59 === 0) && !(+0x04 & 0x04)`，不是 `flag & 0x10`。** `0x10` 位只是该判据的子集：全表 125 条 `flag=0x00` 但 `+0x59=0` 的机体（含 844 / 847 アスクレプス 我方版）同样能入库；`+0x59=1` 才是敌方配置（845 / 846 / 916 等）。例外 579 Ｍ６ブッシュネル、784 エイクロス 虽 `flag=0x04` 但 `+0x59=0`，须显式排除。满足新判据的机体能保存改造 / PP，其余只在编成界面出现、每关重置 1 级（Azrael 2026-11-30 实机验证）。
+7. **「收回 / 离脱机体」= `SC_TAG_ESCAPE_B(ScUnit_PILOT, <ScPid_XXX>)` 两参数形式**（无 `ScEscape_BOMB` 演出参数）。带 `ScEscape_BOMB` 的是击坠退场演出，批量 `SC_TAGLIST_ESCAPE_B` / `SC_TAG_ESCAPE_B` 清场是战场撤离，均不是「按机师收回」。**收回按 pid 作用于该机师名下的机体，连同未出战 / 后备的同 ID 机体一并收走**——不是只撤走当前场上那一台（Azrael 2026-12-16 实机确认）。这些调用都在剧情 `event_00x` 内，不在 `EventFunc_StageClear` 内。
 
 ---
 
@@ -117,9 +118,24 @@ ENEMY_TBL_04={1,4,78,"黒衣の狩人",2,54,30,17,0,true,142,857,0,0,1033,45,45,
 - 预设 `TOUROKU_*` 里 `-1,-1,-1,-1,<rid>,<pid>` 的 `op=0` 记录
 - 全库扫描目标 rid 在哪些 preset 里以 `op=0` 出现（用于回答「那到底哪一话加入」）
 
+### Step 5b — 判定「机体收回 / 离脱」
+
+问「哪些章节结束把机体收回了」时，扫两参数 `SC_TAG_ESCAPE_B`：
+
+```lua
+SC_TAG_ESCAPE_B(ScUnit_PILOT,ScPid_ASA);   -- 两参数 = 按机师收回机体
+SC_TAG_ESCAPE_B(ScUnit_PILOT,ScPid_ASA,ScEscape_BOMB); -- 带演出 = 击坠退场，不算收回
+```
+
+- **文本正则**：`/SC_TAG_ESCAPE_B\s*\(\s*(ScUnit_\w+)\s*,\s*(ScPid_\w+)\s*\)/g`（恰好两参数，无第三参数）。
+- **16 进制字节扫描**（在 CRILAYLA 解压后的原始 Buffer 上）：needle = `SC_TAG_ESCAPE_B` 的 ASCII `53 43 5F 54 41 47 5F 45 53 43 41 50 45 5F 42`，`Buffer.indexOf` 循环。实测字节扫描与文本正则结果一致（全库 334 处 `SC_TAG_ESCAPE_B`，其中两参数纯收回 169 处 / 74 个 stage）。
+- 所在函数全在剧情 `event_00x`，**无一在 `EventFunc_StageClear`**；「章节结束收回」是关底剧情离脱，不是结算函数触发。
+- **作用范围铁律**：收回按 pid 命中该机师名下机体，**连未出战 / 后备的同 ID 机体一起收走**，不是只撤走场上那一台。别把它理解成单体战场离脱。
+- entry → stage 映射：用 SDemo / DlgEv 的 `Csz3_<stage>_` 文件头反推 4 连号条目组（preset/stage/sdemo/dlgev）；stage 标题查 entry 0 的编号↔标题索引。
+
 ### Step 6 — 输出
 
-结论先行，附三块证据：定位依据（胜利条件 / SDemo 头）、出战 rid 与名称映射、加入路径检查结果。**明确区分「出场」与「加入」**——Guest / 敌方增援出场不等于入库。
+结论先行，附三块证据：定位依据（胜利条件 / SDemo 头）、出战 rid 与名称映射、加入路径检查结果。**明确区分「出场」与「加入」**——Guest / 敌方增援出场不等于入库；收回则单独说明 pid 与作用范围（含未出战同 ID 机体）。
 
 ---
 
@@ -133,6 +149,7 @@ ENEMY_TBL_04={1,4,78,"黒衣の狩人",2,54,30,17,0,true,142,857,0,0,1033,45,45,
 | `-1,-1,-1,-1,<rid>,<pid>` 算加入吗 | 回看该记录开头的 `op` | 只是 flag 条件位全 -1；`op=2`（602）/`op=1`（680）都不算 |
 | 加入后能用吗 | robot `+0x59===0 && !(+0x04 & 0x04)` | 只看 `0x10` 会漏 844/847 这类我方版；不满足的只在编成出现，每关重置 1 级 |
 | 是哪一话 | entry 0 标题索引（最直接）+ `OPERATE_TBL` 文本 + `Csz3_*` 文件头 | 20xx 是资源编号，不是话数 |
+| 机体被收回了吗 | 两参数 `SC_TAG_ESCAPE_B(ScUnit_PILOT,<ScPid>)`（无 `ScEscape_BOMB`）| 带 `ScEscape_BOMB` 是击坠退场、批量 ESCAPE 是战场清场，都不算；收回连未出战同 ID 机体一起收走 |
 
 ---
 
@@ -159,3 +176,4 @@ ENEMY_TBL_04={1,4,78,"黒衣の狩人",2,54,30,17,0,true,142,857,0,0,1033,45,45,
 - [ ] 「出场」与「加入」是否分开陈述？
 - [ ] 加入判定是否只认 `SC_GIFT_EXEC_B` / `op=0`，排除了 `op=1`、`op=16`、调试函数里的条件登记？
 - [ ] 结论与实机冲突时，是否重跑链路而非替原结论辩护？
+- [ ] 判定「收回机体」时是否只认两参数 `SC_TAG_ESCAPE_B`、排除了 `ScEscape_BOMB` 击坠与批量清场，并说明收回作用于该 pid 全部同 ID 机体（含未出战）？

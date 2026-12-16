@@ -289,9 +289,32 @@ ENEMY_TBL_04={1,4,78,"黒衣の狩人",2,54,30,17,0,true,142,857,0,0,1033,45,45,
 
 `GIFT_XXX = { count, N × 8 字段 }`，第 4 字段是 `kind`：`1`=零件、`2`=机体（`f4` = robot rid）、`3`=消息、`4`=Z 芯片。所有原版 GIFT 表以 `,}` 结尾（尾部逗号），改动时保留。
 
-### 3.4 常见误判
+### 3.4 机体收回 / 离脱（`SC_TAG_ESCAPE_B`）
+
+「哪一话结束把机体收回」扫的是**两参数形式**：
+
+```lua
+SC_TAG_ESCAPE_B(ScUnit_PILOT,ScPid_ASA);                  -- 两参数 = 按机师收回机体 ★
+SC_TAG_ESCAPE_B(ScUnit_PILOT,ScPid_ASA,ScEscape_BOMB);    -- 带 BOMB = 击坠退场演出，不算收回
+SC_TAGLIST_ESCAPE_B(...) / SC_TAG_ESCAPE_B(...,ScEscape_...) -- 批量战场清场，不是「按机师收回」
+```
+
+| 判据 | 值 |
+|---|---|
+| 收回 opcode | `SC_TAG_ESCAPE_B(ScUnit_PILOT,<ScPid_XXX>)`，恰好两参数，无第三参数 |
+| 文本正则 | `/SC_TAG_ESCAPE_B\s*\(\s*(ScUnit_\w+)\s*,\s*(ScPid_\w+)\s*\)/g` |
+| 16 进制字节 needle | `SC_TAG_ESCAPE_B` ASCII = `53 43 5F 54 41 47 5F 45 53 43 41 50 45 5F 42`，在 CRILAYLA 解压后的 Buffer 上 `indexOf` 循环 |
+| 全库规模 | `SC_TAG_ESCAPE_B` 共 **334 处 / 92 entry**（字节扫描与文本正则一致）；两参数纯收回 **169 处 / 74 stage** |
+| 所在函数 | 全部在剧情 `event_00x`，**无一在 `EventFunc_StageClear`**（「关底收回」是剧情离脱，非结算函数） |
+| 作用范围 | **按 pid 收走该机师名下机体，连同未出战 / 后备的同 ID 机体一并收走**，不是只撤走场上那台（Azrael 2026-12-16 实机确认） |
+
+- entry → stage：用 SDemo / DlgEv 的 `Csz3_<stage>_` 文件头反推 4 连号条目组；stage 标题查 entry 0 索引。
+- アサキム（シュロウガ机师，`ScPid_ASA` / `ScPid_ASA_G`）被收回的 stage 共 9 个：2029 / 2040b / 2046 / 2059 / 2086 / 2098 / 2102 / 2103 / 2104。`ASA_G` 是 Guest 版，`ASA` 是可入库我方版。
+
+### 3.5 常见误判
 
 - 脚本里搜不到机体名 → 不代表没出场（只有 rid）
 - `SC_GIFT_EXEC_B` 存在 → 不代表发机体（可能是 kind=4 金钱）
 - 同名机体多个 rid → 必须看 `flag` 才知道能不能入库
 - `unitList.json` 里没有的 rid → 不代表不存在（793 / 1049）
+- `SC_TAG_ESCAPE_B` 带 `ScEscape_BOMB` / 批量清场 → 不是「按机师收回机体」；收回 = 两参数，且连未出战同 ID 机体一并收走
