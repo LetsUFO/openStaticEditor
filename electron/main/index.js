@@ -56,7 +56,7 @@ ipcMain.handle('dialog:openDirectory', async (event, defaultPath) => {
 });
 
 // custom/config.json —— 运行（dev）与打包后都要能加载到
-const DEFAULT_CONFIG = { name: 'OpenStaticEditor', width: 960, height: 680 };
+const DEFAULT_CONFIG = { name: 'OpenStaticEditor', width: 1000, height: 680 };
 
 // 当前窗口标题（渲染进程加载 config.json 后可动态更新，见 window:setTitle）
 let windowTitle = '';
@@ -292,39 +292,46 @@ function sanitizeSnapshot(value, seen = new WeakSet()) {
  * 任意子项目配了就生效，脚本无需改动；未配 / 空数组 → 不生成文件；
  * 配了 → 只把列表点名的字段写到 _${fileKey}_original.json，并把列表与原始数据挂回 data 供 store 使用。
  */
-ipcMain.handle('file:read', async (_event, { fileSrc, readScript, fileName, fileKey, originalDataKeyList } = {}) => {
-	if (!readScript) throw new Error('未配置 readScript，无法加载读取脚本');
+ipcMain.handle(
+	'file:read',
+	async (_event, { fileSrc, readScript, fileName, fileKey, originalDataKeyList } = {}) => {
+		if (!readScript) throw new Error('未配置 readScript，无法加载读取脚本');
 
-	const { customDir, script } = loadScriptModule(readScript);
-	const filePath = fileSrc ? (isAbsolute(fileSrc) ? fileSrc : join(customDir, fileSrc)) : '';
+		const { customDir, script } = loadScriptModule(readScript);
+		const filePath = fileSrc ? (isAbsolute(fileSrc) ? fileSrc : join(customDir, fileSrc)) : '';
 
-	const data = await executeScript(script, {
-		fileSrc,
-		fileName,
-		filePath,
-		...createScriptEnv(customDir, systemPaths())
-	});
+		const data = await executeScript(script, {
+			fileSrc,
+			fileName,
+			filePath,
+			...createScriptEnv(customDir, systemPaths())
+		});
 
-	// 原始数据 json：字段列表来自 config.json（渲染层传入），任意子项目通用、字段名不写死。
-	// 挂回 data 让 store 原有的 useOriginal 判定生效；未配 / 空数组 → 不生成。
-	if (data && Array.isArray(originalDataKeyList) && originalDataKeyList.length) {
-		data.originalDataKeyList = originalDataKeyList;
+		// 原始数据 json：字段列表来自 config.json（渲染层传入），任意子项目通用、字段名不写死。
+		// 挂回 data 让 store 原有的 useOriginal 判定生效；未配 / 空数组 → 不生成。
+		if (data && Array.isArray(originalDataKeyList) && originalDataKeyList.length) {
+			data.originalDataKeyList = originalDataKeyList;
 
-		const snapshotPath = join(customDir, `_${fileKey}_original.json`);
-		if (existsSync(snapshotPath)) {
-			// 快照已固化：以磁盘文件为准，不从当前存档值重算，
-			// 保证「使用初始值」始终回到首次加载时的出厂快照。
-			data.originalData = JSON.parse(readFileSync(snapshotPath, 'utf8'));
-		} else {
-			// 首次加载：从当前值生成快照并写盘，之后不再更新
-			const snapshot = {};
-			for (const key of originalDataKeyList) snapshot[key] = data[key];
-			data.originalData = sanitizeSnapshot(snapshot);
-			writeFileSync(snapshotPath, `${JSON.stringify(data.originalData, null, 2)}\n`, 'utf8');
+			const snapshotPath = join(customDir, `_${fileKey}_original.json`);
+			if (existsSync(snapshotPath)) {
+				// 快照已固化：以磁盘文件为准，不从当前存档值重算，
+				// 保证「使用初始值」始终回到首次加载时的出厂快照。
+				data.originalData = JSON.parse(readFileSync(snapshotPath, 'utf8'));
+			} else {
+				// 首次加载：从当前值生成快照并写盘，之后不再更新
+				const snapshot = {};
+				for (const key of originalDataKeyList) snapshot[key] = data[key];
+				data.originalData = sanitizeSnapshot(snapshot);
+				writeFileSync(
+					snapshotPath,
+					`${JSON.stringify(data.originalData, null, 2)}\n`,
+					'utf8'
+				);
+			}
 		}
+		return data;
 	}
-	return data;
-});
+);
 
 /**
  * 运行 custom 目录下的通用脚本（目前用于保存：saveScript 拿表单数据写回存档）。
