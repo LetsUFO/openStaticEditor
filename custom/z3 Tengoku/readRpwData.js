@@ -35,6 +35,8 @@ const PART_LIST_FILE = path.join(__dirname, 'partList.json');
 const UNIT_LIST_FILE = path.join(__dirname, 'unitList.json');
 // 武器下拉选项表，与本脚本同目录
 const WEAPON_LIST_FILE = path.join(__dirname, 'weaponList.json');
+// 未使用机体下拉选项表，与本脚本同目录
+const UNUSED_UNIT_LIST_FILE = path.join(__dirname, 'unusedUnitList.json');
 
 /* ------------------------------------------------------------------ */
 /* 零件表定位与解析                                                    */
@@ -452,6 +454,7 @@ function loadFile(ctx) {
 	const partList = JSON.parse(fs.readFileSync(PART_LIST_FILE, 'utf8'));
 	const unitList = JSON.parse(fs.readFileSync(UNIT_LIST_FILE, 'utf8'));
 	const weaponList = JSON.parse(fs.readFileSync(WEAPON_LIST_FILE, 'utf8'));
+	const unusedUnitList = JSON.parse(fs.readFileSync(UNUSED_UNIT_LIST_FILE, 'utf8'));
 	const decoded = decompressCrilayla(buffer);
 	const parts = parseParts(decoded, partList).map(compactPart);
 	// 返回给表单的数据按零件 ID 建索引，便于 targetPart（ID）直接用 partData[targetPart] 取值
@@ -473,6 +476,7 @@ function loadFile(ctx) {
 		partData,
 		unitList,
 		unitData,
+		unusedUnitList,
 		weaponList,
 		weaponData,
 		functionTextList: [

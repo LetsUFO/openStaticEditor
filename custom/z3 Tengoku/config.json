@@ -322,6 +322,13 @@
 							"type": "select",
 							"subText": { "key": "hp", "title": "HP:" },
 							"optionFilterFn": "unitListFilter"
+						},
+						{
+							"label": "克隆幷覆盖空白机体",
+							"name": "cloneUnit",
+							"type": "select",
+							"subText": { "key": "hp", "title": "HP:" },
+							"optionUse": "unusedUnitList"
 						}
 					]
 				},
