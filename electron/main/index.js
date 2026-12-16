@@ -310,15 +310,16 @@ ipcMain.handle('file:read', async (_event, { fileSrc, readScript, fileName, file
 	if (data && Array.isArray(originalDataKeyList) && originalDataKeyList.length) {
 		data.originalDataKeyList = originalDataKeyList;
 
-		const snapshot = {};
-		for (const key of originalDataKeyList) snapshot[key] = data[key];
-
-		// 同一份清洗后的数据：一份返回给 store，一份按需写入磁盘
-		data.originalData = sanitizeSnapshot(snapshot);
-
 		const snapshotPath = join(customDir, `_${fileKey}_original.json`);
-		// 原始快照只需首次生成：文件已存在则不覆盖，避免重复写盘
-		if (!existsSync(snapshotPath)) {
+		if (existsSync(snapshotPath)) {
+			// 快照已固化：以磁盘文件为准，不从当前存档值重算，
+			// 保证「使用初始值」始终回到首次加载时的出厂快照。
+			data.originalData = JSON.parse(readFileSync(snapshotPath, 'utf8'));
+		} else {
+			// 首次加载：从当前值生成快照并写盘，之后不再更新
+			const snapshot = {};
+			for (const key of originalDataKeyList) snapshot[key] = data[key];
+			data.originalData = sanitizeSnapshot(snapshot);
 			writeFileSync(snapshotPath, `${JSON.stringify(data.originalData, null, 2)}\n`, 'utf8');
 		}
 	}
