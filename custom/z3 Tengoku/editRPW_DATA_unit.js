@@ -14,7 +14,14 @@
  *   1. 从 ctx 取 filePath 与 unitData / weaponData（readRpwData.js 的解析结果）
  *   2. 调用 writeRpwData，在 mutate 回调里定位 robot / weapon 表
  *   3. 按 unitData 写回机体字段，按 weaponData 写回武器字段
- *   4. 其余压缩 / 回填 / 写盘由 editRPW_DATA.js 完成
+ *   4. 表单选了 cloneUnit（目标空白机体）时，把 targetUnit 整条克隆过去
+ *   5. 其余压缩 / 回填 / 写盘由 editRPW_DATA.js 完成
+ *
+ * 机体克隆（与 skills/z3-tengoku-unit-clone 同规则）：
+ *   源 = targetUnit（任意机体），目标 = cloneUnit（必须是 unusedUnitList.json 里的 72 个空白机体）。
+ *   robot 96B + wpn-1r 12B 等长拷贝，再回改 +0x04=0x10 / +0x59=0 / +0x5c=1；
+ *   不扩容、不新增 ID、不单独改武器（副本与源机共享 weapon 段）。
+ *   只改 CPK，不动 unitList.json 等界面静态表。
  *
  * 字段来源（与 readRpwData.js 的 readRobotParams / readWeaponParams 一一对应）：
  *   robot 记录 96 字节，下标 = 机体 ID（unitList.value）：
@@ -32,6 +39,9 @@
  * 返回：{ fileSrc, size, info }，与 readRpwData.js 的返回结构对齐。
  */
 
+const fs = require('node:fs');
+const path = require('node:path');
+
 // 主进程 loadScriptModule 只清「主脚本」的 require 缓存，被依赖的模块不会自动刷新。
 // 这里手动清一次，保证 editRPW_DATA.js 改动后无需重启应用即可生效（项目约定）。
 const writerPath = require.resolve('./editRPW_DATA.js');
@@ -41,8 +51,12 @@ const writeRpwData = require(writerPath);
 // 表布局常量（与 readRpwData.js 保持一致）
 const ROBOT_RECORD_SIZE = 96;
 const WEAPON_RECORD_SIZE = 52;
+// wpn-1r：按机体 ID 索引的武器指针表，每条 12 字节（+4 武器数 / +8 武器起始下标）
+const WPN1R_RECORD_SIZE = 12;
 // weapon chunk 数据区前 4 字节为占位，记录起点再 +4
 const WEAPON_DATA_PADDING = 4;
+// 空白机体清单（72 个预留我方容器），克隆目标必须在此清单内
+const UNUSED_UNIT_LIST_FILE = path.join(__dirname, 'unusedUnitList.json');
 
 /* ------------------------------------------------------------------ */
 /* 机体字段写入表：与 readRpwData.js 的 readRobotParams 一一对应        */
@@ -248,6 +262,73 @@ function writeWeapons(decoded, findChunk, weaponData) {
 	return updated;
 }
 
+/* ------------------------------------------------------------------ */
+/* 机体克隆                                                            */
+/* 规则与 skills/z3-tengoku-unit-clone 一致：等长改写，不扩容、不动 weapon */
+/*   robot[dst]  ← robot[src]  96B 整条                                 */
+/*   wpn-1r[dst] ← wpn-1r[src] 12B 整条（武器与源机共享 weapon 段）      */
+/*   回改 +0x04=0x10 / +0x59=0 / +0x5c=1                                */
+/* ------------------------------------------------------------------ */
+
+/** 把下拉值解析成机体 ID；未选择（null / 空串）返回 null */
+function selectedId(value) {
+	if (value === undefined || value === null || value === '') return null;
+	const id = Number(value);
+	return Number.isInteger(id) ? id : null;
+}
+
+/** 读空白机体 ID 集合：目标只能是预留容器，绝不能覆盖具名机体 */
+function unusedUnitIds() {
+	const list = JSON.parse(fs.readFileSync(UNUSED_UNIT_LIST_FILE, 'utf8'));
+	return new Set(list.map((li) => Number(li.value)));
+}
+
+/**
+ * 按表单选择执行克隆；未选择「克隆并覆盖空白机体」时返回 null。
+ * 必须在 writeUnits 之后调用，保证副本拿到的是本次编辑后的源机体参数。
+ * @param {Buffer} decoded 解压后的 <mt> 容器
+ * @param {Function} findChunk 写入引擎提供的 chunk 定位方法
+ * @param {Record<string, any>} data 表单数据（targetUnit 源机体 / cloneUnit 目标空白机体）
+ * @returns {number | null} 克隆目标机体 ID；未执行克隆时返回 null
+ */
+function cloneUnit(decoded, findChunk, data) {
+	const src = selectedId(data.targetUnit);
+	const dst = selectedId(data.cloneUnit);
+	if (src === null || dst === null) return null;
+	if (src === dst) throw new Error('机体克隆：源机体与目标空白机体不能相同');
+
+	const robot = findChunk(decoded, 'robot');
+	const total = Math.floor(robot.length / ROBOT_RECORD_SIZE);
+	if (src >= total || dst >= total) {
+		throw new Error(`机体克隆 ID 越界：源 ${src} / 目标 ${dst}（robot 表共 ${total} 条）`);
+	}
+	if (!unusedUnitIds().has(dst)) {
+		throw new Error(`机体克隆目标 ${dst} 不在空白机体清单里，只能覆盖预留空白机体`);
+	}
+
+	// robot 96B 整条拷贝：属性、名称指针、地形、作品 ID 全部随源机走
+	const srcOff = robot.dataOffset + src * ROBOT_RECORD_SIZE;
+	const dstOff = robot.dataOffset + dst * ROBOT_RECORD_SIZE;
+	decoded.copy(decoded, dstOff, srcOff, srcOff + ROBOT_RECORD_SIZE);
+
+	// wpn-1r 12B 整条拷贝：武器数量 + 起始序号（副本与源机共用 weapon 段）
+	const wpn1r = findChunk(decoded, 'wpn-1r');
+	const maxId = Math.max(src, dst);
+	if ((maxId + 1) * WPN1R_RECORD_SIZE > wpn1r.length) {
+		throw new Error(`文件格式不符：wpn-1r 表缺少机体 ${maxId} 的武器指针`);
+	}
+	const srcWpnOff = wpn1r.dataOffset + src * WPN1R_RECORD_SIZE;
+	const dstWpnOff = wpn1r.dataOffset + dst * WPN1R_RECORD_SIZE;
+	decoded.copy(decoded, dstWpnOff, srcWpnOff, srcWpnOff + WPN1R_RECORD_SIZE);
+
+	// 回改 3 字节：我方识别位 / 我方可入库判据 / 强度档位
+	const rec = decoded.subarray(dstOff, dstOff + ROBOT_RECORD_SIZE);
+	rec[0x04] = 0x10;
+	rec[0x59] = 0x00;
+	rec[0x5c] = 0x01;
+	return dst;
+}
+
 /**
  * @param {{ filePath?: string, dataKey?: string, data?: any }} ctx 主进程注入的上下文
  *   ctx.filePath  RPW_DATA.CPK 的绝对路径（store.filePaths.RPW_DATA）
@@ -268,6 +349,9 @@ module.exports = function (ctx = {}) {
 		mutate: (decoded, { findChunk }) => {
 			const parts = [];
 			if (unitData) parts.push(`机体 ${writeUnits(decoded, findChunk, unitData)} 个`);
+			// 克隆放在机体写回之后：副本拿到的是本次编辑后的源机体参数
+			const cloneDst = cloneUnit(decoded, findChunk, data);
+			if (cloneDst !== null) parts.push(`克隆机体 ${data.targetUnit} → ${cloneDst}`);
 			if (weaponData) parts.push(`武器 ${writeWeapons(decoded, findChunk, weaponData)} 条`);
 			return parts.join('、');
 		}
