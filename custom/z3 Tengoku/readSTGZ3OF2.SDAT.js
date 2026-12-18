@@ -31,6 +31,8 @@ const DEFAULT_TARGET_NAME = 'STGZ3OF2.SDAT';
 // 零件下拉选项表，与本脚本同目录（关卡奖励 select 的 optionUse=partList）
 const PART_LIST_FILE = path.join(__dirname, 'partList.json');
 const UNIT_LIST_FILE = path.join(__dirname, 'unitList.json');
+// 未使用机体（robot 表里未编入 unitList 的占位机体，如「？？？」），供 fullUnitList 合并展示
+const UNUSED_UNIT_LIST_FILE = path.join(__dirname, 'unusedUnitList.json');
 
 // ---- RPCS3 key_vault.h 常量 ----
 const SDAT_KEY = Buffer.from('0d655ef8e674a98ab8505cfa7d012933', 'hex');
@@ -516,14 +518,10 @@ function readUnicornPartSlots(presetText) {
  * 并用 prologue2Source 标出来源，避免 UI 空白却与游戏内表现不符。
  */
 function readPrologueUnicornParts(plain, cpk) {
-	const prologue1 = readUnicornPartSlots(
-		readCpkEntry(plain, cpk, 1).toString('latin1')
-	);
+	const prologue1 = readUnicornPartSlots(readCpkEntry(plain, cpk, 1).toString('latin1'));
 	let prologue2 = [null, null, null, null];
 	try {
-		prologue2 = readUnicornPartSlots(
-			readCpkEntry(plain, cpk, 7).toString('latin1')
-		);
+		prologue2 = readUnicornPartSlots(readCpkEntry(plain, cpk, 7).toString('latin1'));
 	} catch {
 		// 没有序章2预设时保持空槽
 	}
@@ -545,20 +543,23 @@ function loadFile(ctx) {
 	const buffer = fs.readFileSync(ctx.fileSrc);
 	const partList = JSON.parse(fs.readFileSync(PART_LIST_FILE, 'utf8'));
 	const unitList = JSON.parse(fs.readFileSync(UNIT_LIST_FILE, 'utf8'));
+	const unusedUnitList = JSON.parse(fs.readFileSync(UNUSED_UNIT_LIST_FILE, 'utf8'));
 	const magic = buffer.toString('latin1', 0, 4);
 	// 保存脚本写回明文 CPK；原始文件仍需先解密 EDAT。
 	const plain = magic === 'CPK ' ? buffer : decryptEdat(buffer, parseNpdHeader(buffer));
 	const cpk = parseCpk(plain);
 	const { giftPart, giftUnit } = readPrologueGift(plain, cpk);
 	const stage1 = readStage1Gift(plain, cpk);
-	const { prologue1, prologue2, prologue2Effective, prologue2Source } =
-		readPrologueUnicornParts(plain, cpk);
+	const { prologue1, prologue2, prologue2Effective, prologue2Source } = readPrologueUnicornParts(
+		plain,
+		cpk
+	);
 	return {
 		fileSrc: ctx.fileSrc,
 		size: buffer.length,
-		// 解密后的完整 CPK 数据（用于调试和搜索）
-		_plain: plain,
-		_cpk: cpk,
+		// 注意：不要把解密后的 _plain / _cpk 放进返回数据。
+		// 它会随 fileData 进入 Vue 响应式代理，且 optionFilterFn 调用前会被
+		// JSON.parse(JSON.stringify(args)) 深拷贝，几 MB 的 Buffer 会直接卡死界面。
 		entries: cpk.entries.map((e) => ({
 			id: e.ID,
 			size: e.FileSize,
@@ -566,6 +567,7 @@ function loadFile(ctx) {
 		})),
 		partList,
 		unitList,
+		unusedUnitList,
 		// 关卡奖励（config.json -> menu「关卡奖励」的 dataKey=stage 读取的就是这块数据）
 		// giftPart：过关发放的机体零件奖励；giftUnit：过关发放的机体奖励
 		// 序章1（ID1/ID2）：关卡奖励 + 我方独角兽（ID 264）的 4 个零件槽
@@ -587,7 +589,18 @@ function loadFile(ctx) {
 		stage1: {
 			giftPart: stage1.giftPart,
 			giftUnit: stage1.giftUnit
-		}
+		},
+		// fullUnitList：unitList 后追加 unusedUnitList（未编入图鉴的占位机体），供「奖励的机体」全量选择
+		functionTextList: [
+			{
+				name: 'fullUnitList',
+				function: `function (store) {
+					const list = Array.isArray(store.unitList) ? store.unitList : [];
+					const unused = Array.isArray(store.unusedUnitList) ? store.unusedUnitList : [];
+					return list.concat(unused);
+				}`
+			}
+		]
 	};
 }
 
