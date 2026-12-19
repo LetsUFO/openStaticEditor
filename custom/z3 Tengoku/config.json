@@ -1,7 +1,7 @@
 {
 	"name": "第3次超级机器人大战Z：天狱篇 静态修改",
 	"appIcon": "icon.png",
-	"ver": "0.0.22",
+	"ver": "0.0.23",
 	"width": 1200,
 	"height": 900,
 	"background": {
@@ -324,7 +324,7 @@
 							"optionFilterFn": "unitListFilter"
 						},
 						{
-							"label": "克隆幷覆盖空白机体",
+							"label": "克隆幷覆盖空白机体@dev",
 							"name": "cloneUnit",
 							"type": "select",
 							"subText": { "key": "hp", "title": "HP:" },
@@ -810,7 +810,7 @@
 			}
 		},
 		{
-			"label": "章节机体零件",
+			"label": "章节机体",
 			"tip": "",
 			"category": [
 				{
@@ -827,18 +827,6 @@
 						{
 							"label": "独角兽零件2",
 							"name": "stage0_1.unicornParts[1]",
-							"type": "select",
-							"optionUse": "partList"
-						},
-						{
-							"label": "独角兽零件3",
-							"name": "stage0_1.unicornParts[2]",
-							"type": "select",
-							"optionUse": "partList"
-						},
-						{
-							"label": "独角兽零件4",
-							"name": "stage0_1.unicornParts[3]",
 							"type": "select",
 							"optionUse": "partList"
 						}
@@ -860,16 +848,68 @@
 							"name": "stage0_2.unicornParts[1]",
 							"type": "select",
 							"optionUse": "partList"
+						}
+					]
+				},
+				{
+					"label": "光之魔神",
+					"tip": "固定在我方第一个机体旁边进行配置",
+					"col": 4,
+					"items": [
+						{
+							"label": "增加出场机体1",
+							"name": "stage0_2.addUnitList[0][0]",
+							"type": "select",
+							"optionUse": "unitList",
+							"value": 862
 						},
 						{
-							"label": "独角兽零件3",
-							"name": "stage0_2.unicornParts[2]",
+							"label": "机体1的机师",
+							"name": "stage0_2.addUnitList[0][1]",
 							"type": "select",
 							"optionUse": "partList"
 						},
 						{
-							"label": "独角兽零件4",
-							"name": "stage0_2.unicornParts[3]",
+							"label": "机体1装备的零件1",
+							"name": "stage0_2.addUnitList[0][2]",
+							"type": "select",
+							"optionUse": "partList"
+						},
+						{
+							"label": "机体1装备的零件2",
+							"name": "stage0_2.addUnitList[0][3]",
+							"type": "select",
+							"optionUse": "partList"
+						}
+					]
+				},
+				{
+					"label": "永远的战士",
+					"tip": "固定在我方第一个机体旁边进行配置",
+					"col": 4,
+					"items": [
+						{
+							"label": "增加出场机体1",
+							"name": "stage0_2.addUnitList[0][0]",
+							"type": "select",
+							"optionUse": "unitList",
+							"value": 862
+						},
+						{
+							"label": "机体1的机师",
+							"name": "stage0_2.addUnitList[0][1]",
+							"type": "select",
+							"optionUse": "partList"
+						},
+						{
+							"label": "机体1装备的零件1",
+							"name": "stage0_2.addUnitList[0][2]",
+							"type": "select",
+							"optionUse": "partList"
+						},
+						{
+							"label": "机体1装备的零件2",
+							"name": "stage0_2.addUnitList[0][3]",
 							"type": "select",
 							"optionUse": "partList"
 						}

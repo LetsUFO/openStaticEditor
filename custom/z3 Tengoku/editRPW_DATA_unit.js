@@ -19,7 +19,9 @@
  *
  * 机体克隆（与 skills/z3-tengoku-unit-clone 同规则）：
  *   源 = targetUnit（任意机体），目标 = cloneUnit（必须是 unusedUnitList.json 里的 72 个空白机体）。
- *   robot 96B + wpn-1r 12B 等长拷贝，再回改 +0x04=0x10 / +0x59=0 / +0x5c=1；
+ *   robot 96B + wpn-1r 12B 等长拷贝，再回改 +0x3A=目标 ID / +0x04=0x10 / +0x59=0 / +0x5c=1，
+ *   并把 r-debug[目标].u32a 同步成新的 +0x10（r-debug 按 ID 镜像形态指针），
+ *   ridwpidx / ridividx 两条按 ID 索引的映射表也整条跟着源机走；
  *   不扩容、不新增 ID、不单独改武器（副本与源机共享 weapon 段）。
  *   只改 CPK，不动 unitList.json 等界面静态表。
  *
@@ -53,6 +55,10 @@ const ROBOT_RECORD_SIZE = 96;
 const WEAPON_RECORD_SIZE = 52;
 // wpn-1r：按机体 ID 索引的武器指针表，每条 12 字节（+4 武器数 / +8 武器起始下标）
 const WPN1R_RECORD_SIZE = 12;
+// r-debug：按机体 ID 索引的镜像表，每条 8 字节（+0 = robot.+0x10 形态指针 / +4 = 调试名指针）
+const RDEBUG_RECORD_SIZE = 8;
+// ridwpidx / ridividx：按机体 ID 索引的同源映射表，每条 8 字节
+const UNIT_INDEX_RECORD_SIZE = 8;
 // weapon chunk 数据区前 4 字节为占位，记录起点再 +4
 const WEAPON_DATA_PADDING = 4;
 // 空白机体清单（72 个预留我方容器），克隆目标必须在此清单内
@@ -267,7 +273,7 @@ function writeWeapons(decoded, findChunk, weaponData) {
 /* 规则与 skills/z3-tengoku-unit-clone 一致：等长改写，不扩容、不动 weapon */
 /*   robot[dst]  ← robot[src]  96B 整条                                 */
 /*   wpn-1r[dst] ← wpn-1r[src] 12B 整条（武器与源机共享 weapon 段）      */
-/*   回改 +0x04=0x10 / +0x59=0 / +0x5c=1                                */
+/*   回改 +0x3A=目标 ID / +0x04=0x10 / +0x59=0 / +0x5c=1                */
 /* ------------------------------------------------------------------ */
 
 /** 把下拉值解析成机体 ID；未选择（null / 空串）返回 null */
@@ -321,11 +327,37 @@ function cloneUnit(decoded, findChunk, data) {
 	const dstWpnOff = wpn1r.dataOffset + dst * WPN1R_RECORD_SIZE;
 	decoded.copy(decoded, dstWpnOff, srcWpnOff, srcWpnOff + WPN1R_RECORD_SIZE);
 
-	// 回改 3 字节：我方识别位 / 我方可入库判据 / 强度档位
+	// 回改 4 处：自引用 ID / 我方识别位 / 我方可入库判据 / 强度档位（随后还要同步 r-debug 镜像）
 	const rec = decoded.subarray(dstOff, dstOff + ROBOT_RECORD_SIZE);
+	// +0x3A 是机体记录的自引用 ID（全表 1049 条都等于自己的记录下标）。
+	// 不改成目标 ID，游戏按记录里的自 ID 找机体时会指向源机，奖励入库/出击时死机。
+	rec.writeUInt16LE(dst, 0x3a);
 	rec[0x04] = 0x10;
 	rec[0x59] = 0x00;
 	rec[0x5c] = 0x01;
+
+	// r-debug 是按 ID 镜像每台机体的形态指针：原版 1049 条全部满足
+	// r-debug[id] 的 u32@+0 == robot[id].+0x10（u32@+4 是调试名指针）。
+	// 只改 robot 不改这里，镜像表会继续指向空槽的占位值，必须同步成新 +0x10；
+	// +4 的调试名指针保留，槽位仍能以「予備」身份被识别。
+	const rdebug = findChunk(decoded, 'r-debug');
+	const dstDbgOff = rdebug.dataOffset + dst * RDEBUG_RECORD_SIZE;
+	if (dstDbgOff + RDEBUG_RECORD_SIZE > rdebug.dataOffset + rdebug.length) {
+		throw new Error(`文件格式不符：r-debug 表缺少机体 ${dst} 的条目`);
+	}
+	decoded.writeUInt32LE(rec.readUInt32LE(0x10), dstDbgOff);
+
+	// ridwpidx / ridividx：按机体 ID 索引的两张同源映射表（每条 8 字节，1049 条互不重复），
+	// 属于「除目标 ID 外的机体数据」，克隆时整条跟着源机走，才是完整克隆。
+	for (const chunkName of ['ridwpidx', 'ridividx']) {
+		const table = findChunk(decoded, chunkName);
+		if ((Math.max(src, dst) + 1) * UNIT_INDEX_RECORD_SIZE > table.length) {
+			throw new Error(`文件格式不符：${chunkName} 表缺少机体 ${Math.max(src, dst)} 的条目`);
+		}
+		const srcIdxOff = table.dataOffset + src * UNIT_INDEX_RECORD_SIZE;
+		const dstIdxOff = table.dataOffset + dst * UNIT_INDEX_RECORD_SIZE;
+		decoded.copy(decoded, dstIdxOff, srcIdxOff, srcIdxOff + UNIT_INDEX_RECORD_SIZE);
+	}
 	return dst;
 }
 

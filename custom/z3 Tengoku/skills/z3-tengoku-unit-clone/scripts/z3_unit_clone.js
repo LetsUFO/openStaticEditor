@@ -224,10 +224,29 @@ function cloneMutate(decoded, { findChunk }, args, set) {
 	srcRec.copy(decoded, chunks.robot.dataOffset + dst * ROBOT_SIZE);
 	srcWpn.copy(decoded, chunks.wpn1r.dataOffset + dst * WPN1R_SIZE);
 
-	// 回改 3 字节（空槽原值恰好就是目标值，改完与空槽一致，所以 diff 里不出现这三处）
+	// 回改 4 处（空槽原值恰好就是目标值，改完与空槽一致，所以 diff 里不出现这几处）
+	// +0x3A 是记录的自引用 ID（全表 1049 条都等于自己的下标），不改会让游戏按自 ID 指向源机
+	dstRec.writeUInt16LE(dst, 0x3a); // 自引用 ID = 目标空槽 ID
 	dstRec[0x04] = 0x10; // 我方识别位，清敌方 0x04
 	dstRec[0x59] = 0x00; // 我方可入库判据
 	dstRec[0x5c] = 0x01; // 强度档位回我方
+
+	// r-debug 第 1 个 u32 是按 ID 镜像 robot +0x10 的形态指针（原版 1049 条全部相等），
+	// 拷了 robot 就必须同步这里；第 2 个 u32 是调试名指针，保留空槽原值。
+	const dbgOff = chunks.rdebug.dataOffset + dst * RDEBUG_SIZE;
+	if (dbgOff + RDEBUG_SIZE > chunks.rdebug.dataOffset + chunks.rdebug.length) {
+		throw new Error(`r-debug 表缺少机体 ${dst} 的条目`);
+	}
+	decoded.writeUInt32LE(dstRec.readUInt32LE(0x10), dbgOff);
+
+	// ridwpidx / ridividx：按机体 ID 索引的两张同源映射表（8B × 1049，互不重复），
+	// 属于「除目标 ID 外的机体数据」，整条跟着源机走
+	for (const name of ['ridwpidx', 'ridividx']) {
+		const t = findChunk(decoded, name);
+		const dOff = t.dataOffset + dst * 8;
+		if (dOff + 8 > t.dataOffset + t.length) throw new Error(`${name} 表缺少机体 ${dst} 的条目`);
+		decoded.copy(decoded, dOff, t.dataOffset + src * 8, t.dataOffset + src * 8 + 8);
+	}
 
 	const out = [
 		'按 ID 找到的两台机：',
@@ -237,7 +256,7 @@ function cloneMutate(decoded, { findChunk }, args, set) {
 		'克隆结果：',
 		`  robot 改动字节 : ${diffOffsets(before, dstRec).join(' ') || '(无)'}`,
 		`  wpn-1r 改动字节: ${diffOffsets(beforeWpn, dstWpn).join(' ') || '(无)'}`,
-		`  回改           : +0x04=0x10, +0x59=0, +0x5c=1`,
+		`  回改           : +0x3A=${dst}, +0x04=0x10, +0x59=0, +0x5c=1`,
 		`  目标新武器     : ${dstWpn.readUInt32LE(0x04)} 条，起始 ${dstWpn.readUInt32LE(0x08)}（共享源机 weapon 段）`
 	].join('\n');
 
