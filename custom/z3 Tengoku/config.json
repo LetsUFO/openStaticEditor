@@ -862,26 +862,26 @@
 					"items": [
 						{
 							"label": "增加出场机体1",
-							"name": "stage0_2.addUnitList[0][0]",
+							"name": "stage2065.addUnitList[0][0]",
 							"type": "select",
 							"optionUse": "unitList",
 							"value": 862
 						},
 						{
 							"label": "机体1的机师",
-							"name": "stage0_2.addUnitList[0][1]",
+							"name": "stage2065.addUnitList[0][1]",
 							"type": "select",
 							"optionUse": "partList"
 						},
 						{
 							"label": "机体1装备的零件1",
-							"name": "stage0_2.addUnitList[0][2]",
+							"name": "stage2065.addUnitList[0][2]",
 							"type": "select",
 							"optionUse": "partList"
 						},
 						{
 							"label": "机体1装备的零件2",
-							"name": "stage0_2.addUnitList[0][3]",
+							"name": "stage2065.addUnitList[0][3]",
 							"type": "select",
 							"optionUse": "partList"
 						}
@@ -894,26 +894,27 @@
 					"items": [
 						{
 							"label": "增加出场机体1",
-							"name": "stage0_2.addUnitList[0][0]",
+							"name": "stage2066.addUnitList[0][0]",
 							"type": "select",
 							"optionUse": "unitList",
 							"value": 862
 						},
 						{
 							"label": "机体1的机师",
-							"name": "stage0_2.addUnitList[0][1]",
+							"name": "stage2066.addUnitList[0][1]",
 							"type": "select",
-							"optionUse": "pilotList"
+							"optionUse": "pilotList",
+							"value": 1034
 						},
 						{
 							"label": "机体1装备的零件1",
-							"name": "stage0_2.addUnitList[0][2]",
+							"name": "stage2066.addUnitList[0][2]",
 							"type": "select",
 							"optionUse": "partList"
 						},
 						{
 							"label": "机体1装备的零件2",
-							"name": "stage0_2.addUnitList[0][3]",
+							"name": "stage2066.addUnitList[0][3]",
 							"type": "select",
 							"optionUse": "partList"
 						}
