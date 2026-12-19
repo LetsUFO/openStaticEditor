@@ -617,6 +617,10 @@
 								{
 									"label": "自我为中心 1～5（ストライクフリーダム スーパードラグーン）",
 									"value": 7
+								},
+								{
+									"label": "方向发射「米」字形 4～8（キャトフヴァンディス バスタースマッシュ）",
+									"value": 44
 								}
 							],
 							"useOriginalKey": "weaponData"
@@ -899,7 +903,7 @@
 							"label": "机体1的机师",
 							"name": "stage0_2.addUnitList[0][1]",
 							"type": "select",
-							"optionUse": "partList"
+							"optionUse": "pilotList"
 						},
 						{
 							"label": "机体1装备的零件1",
