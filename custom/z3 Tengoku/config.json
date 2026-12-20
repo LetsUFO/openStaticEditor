@@ -621,6 +621,10 @@
 								{
 									"label": "方向发射「米」字形 4～8（キャトフヴァンディス バスタースマッシュ）",
 									"value": 44
+								},
+								{
+									"label": "自我为中心 2～7（シュロウガ・シン エンブラス・ジ・インフェルノ）",
+									"value": 60
 								}
 							],
 							"useOriginalKey": "weaponData"
@@ -871,7 +875,7 @@
 							"label": "机体1的机师",
 							"name": "stage2065.addUnitList[0][1]",
 							"type": "select",
-							"optionUse": "partList"
+							"optionUse": "pilotList"
 						},
 						{
 							"label": "机体1装备的零件1",
