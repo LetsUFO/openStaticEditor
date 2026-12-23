@@ -163,7 +163,7 @@ SC_TAG_ESCAPE_B(ScUnit_PILOT,ScPid_ASA,ScEscape_BOMB); -- 带演出 = 击坠退�
 | `references/data-layout.md` | 二进制布局、chunk 表、UTF 表、Lua 表字段语义、已验证偏移；**§2.6 是 weapon 记录 52 B 的完整字段表**（属性位域 / 格射 / 射程 / 移动可用判据 / 地图炮大类），B 属性仍未定 |
 | `references/case-study.md` | 本次「決戦、ラース・バビロン！」完整复盘：两次错误、修正链路、最终结论 |
 | `custom/z3 Tengoku/readSTGZ3OF2.SDAT.js` | 解密 / CPK / CRILAYLA / GIFT 解析参考实现 |
-| `custom/z3 Tengoku/readRpwData.js` | RPW_DATA 解压与 robot / boost-p / weapon 表定位；`name` 取自 `unitList.json` 的 label（已按 `robot +0x0c` 正式名整理），并输出 `isOur`（判据见铁律 6）、`chipSlots`(+0x47)、`terrain`(+0x48..0x4b)、`enemyFlag`(+0x59)、`flag`(+0x04)；武器侧输出 `weaponData[id]`，含 `moveOk`（MAP/特殊MAP 按 `+0x00` bit5 判定，普通/全体攻击按 `+0x00` bit3 判定，`+0x2b` 不参与，见 data-layout §2.6；2026-12-15 ストライクフリーダム 地图武器实机确认可改）与 `mapIdentify`（MAP 敌我识别，`+0x00` bit7=0 为区分敌我；2026-12-15 同机实机确认） |
+| `custom/z3 Tengoku/readRpwData.js` | RPW_DATA 解压与 robot / boost-p / weapon 表定位；`name` 取自 `unitList.json` 的 label（已按 `robot +0x0c` 正式名整理），并输出 `isOur`（判据见铁律 6）、`chipSlots`(+0x47)、`terrain`(+0x48..0x4b)、`enemyFlag`(+0x59)、`flag`(+0x04)；武器侧输出 `weaponData[id]`，含 `moveOk`（`+0x00` bit5=可移动后使用，射撃武器 `+0x1d=1` 另受 bit3 否决，MAP/特殊MAP 只看 bit5，`+0x2b` 不参与，见 data-layout §2.6；2026-12-20 フィン・ファンネル 不可 / 一斉射撃 可 实机确认）与 `mapIdentify`（MAP 敌我识别，`+0x00` bit7=0 为区分敌我；2026-12-15 同机实机确认） |
 | `custom/z3 Tengoku/skills/z3-tengoku-reward/SKILL.md` | 姊妹 skill：GIFT 奖励读写与 CPK 回封 |
 
 运行解析脚本需要 `node --max-old-space-size=4096`（CPK 解压峰值接近 500 MB）。

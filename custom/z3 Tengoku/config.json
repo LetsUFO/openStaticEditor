@@ -690,14 +690,13 @@
 							"name": "stage0_1.giftUnit[2]",
 							"type": "select",
 							"optionFilterFn": "fullUnitList",
-							"value": 287
+							"value": 844
 						},
 						{
 							"label": "奖励的机体4",
 							"name": "stage0_1.giftUnit[3]",
 							"type": "select",
-							"optionFilterFn": "fullUnitList",
-							"value": 271
+							"optionFilterFn": "fullUnitList"
 						},
 						{
 							"label": "奖励的机体5",

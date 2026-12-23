@@ -31,6 +31,8 @@ const DEFAULT_TARGET_NAME = 'STGZ3OF2.SDAT';
 // 零件下拉选项表，与本脚本同目录（关卡奖励 select 的 optionUse=partList）
 const PART_LIST_FILE = path.join(__dirname, 'partList.json');
 const UNIT_LIST_FILE = path.join(__dirname, 'unitList.json');
+// 机师下拉选项表，与本脚本同目录（关卡奖励 select 的 optionUse=pilotList）
+const PILOT_LIST_FILE = path.join(__dirname, 'pilotList.json');
 // 未使用机体（robot 表里未编入 unitList 的占位机体，如「？？？」），供 fullUnitList 合并展示
 const UNUSED_UNIT_LIST_FILE = path.join(__dirname, 'unusedUnitList.json');
 
@@ -543,6 +545,7 @@ function loadFile(ctx) {
 	const buffer = fs.readFileSync(ctx.fileSrc);
 	const partList = JSON.parse(fs.readFileSync(PART_LIST_FILE, 'utf8'));
 	const unitList = JSON.parse(fs.readFileSync(UNIT_LIST_FILE, 'utf8'));
+	const pilotList = JSON.parse(fs.readFileSync(PILOT_LIST_FILE, 'utf8'));
 	const unusedUnitList = JSON.parse(fs.readFileSync(UNUSED_UNIT_LIST_FILE, 'utf8'));
 	const magic = buffer.toString('latin1', 0, 4);
 	// 保存脚本写回明文 CPK；原始文件仍需先解密 EDAT。
@@ -568,6 +571,7 @@ function loadFile(ctx) {
 		partList,
 		unitList,
 		unusedUnitList,
+		pilotList,
 		// 关卡奖励（config.json -> menu「关卡奖励」的 dataKey=stage 读取的就是这块数据）
 		// giftPart：过关发放的机体零件奖励；giftUnit：过关发放的机体奖励
 		// 序章1（ID1/ID2）：关卡奖励 + 我方独角兽（ID 264）的 4 个零件槽
